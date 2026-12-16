@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowLeft, Camera, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { questions, canUnlock, answersSchema, contactSchema, pageHead, flowers } from '@/lib/cards';
+import { captureBloomSignup } from '@/lib/crm.functions';
 import logo from '@/assets/ingida-logo.svg';
 import { selectFlower } from '@/lib/flower-selection';
 
@@ -71,7 +72,14 @@ function OpenCardExperience() {
     setBusy(true);
     setError('');
 
-    setUnlocked(true);
+    try {
+      await captureBloomSignup({ data: contact.data });
+      setUnlocked(true);
+    } catch {
+      setError('We could not save your details. Please try again.');
+      setBusy(false);
+      return;
+    }
     try {
       sessionStorage.removeItem('quiz:v2:home');
     } catch {
@@ -136,6 +144,9 @@ function OpenCardExperience() {
           <>
             <h1>Almost there.</h1>
             <p className="mb-6">Add your name and number to unlock your flower.</p>
+            <p className="mb-6 text-sm text-muted-foreground">
+              Your details will be shared with INGIDA Rewards operators to manage this experience.
+            </p>
             <form className="form-stack" onSubmit={(e) => void submit(e)}>
               <label className="field">
                 Your name

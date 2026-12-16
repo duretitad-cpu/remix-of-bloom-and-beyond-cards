@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
+import { Box, Camera, Download, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
@@ -281,7 +281,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       void exportClip(clip);
       return;
     }
-    recordFlower(file => { void exportClip(file); });
+    recordFlower(() => setMessage('Video ready. Tap Share again to choose Instagram or another app.'));
   }
 
   return (
@@ -319,7 +319,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           </div>
         </div>
 
-        <div className="mt-1 flex w-full max-w-sm items-center justify-between gap-2 px-2">
+        <div className="mt-1 flex items-center justify-center gap-3">
           <a
             href="https://instagram.com/ingida.bet"
             target="_blank"
@@ -350,14 +350,27 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           >
             <Linkedin className="size-5" />
           </a>
+        </div>
+
+        <div className="flex w-full max-w-sm gap-2 px-2">
+          <a
+            href="/Dureti_T._Edema.vcf"
+            download="Dureti_T._Edema.vcf"
+            aria-label="Save INGIDA contact"
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-3 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
+          >
+            <Download className="size-4 shrink-0" />
+            <span>SAVE CONTACT</span>
+          </a>
           <button
             type="button"
             onClick={handleShareMyFlower}
-            aria-label={recording ? 'Recording flower video' : 'Share my flower'}
+            aria-label={recording ? 'Recording flower video' : clip ? 'Share flower video' : 'Record flower video to share'}
             disabled={!ready || !canRecord || recording || mode !== 'ar'}
-            className="flex h-11 flex-1 items-center justify-center rounded-full bg-white text-xs font-semibold tracking-wider text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-75"
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-3 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-75"
           >
-            <Share2 className="size-5" />
+            <Share2 className="size-4 shrink-0" />
+            <span>{recording ? 'RECORDING…' : clip ? 'SHARE VIDEO' : 'RECORD & SHARE'}</span>
           </button>
         </div>
       </div>

@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/__l5e/assets-v1/:path*",
+      "destination": "https://live--fef64813-5598-425c-bae1-0341e58d9a7d.lovable.app/__l5e/assets-v1/:path*"
+    }
+  ]
+}

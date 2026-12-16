@@ -26,3 +26,5 @@ npm run dev
 ## INGIDA Rewards CRM
 
 To send quiz signups to the INGIDA Rewards operator CRM, set the server-side `BLOOM_CRM_ENDPOINT` to `https://www.ingida.com/api/bloom-signup` and `BLOOM_CRM_SYNC_TOKEN` to the same random value configured on the rewards website (at least 32 characters). Keep this token server-side; it must not use a `VITE_` prefix.
+
+To keep Bloom on the INGIDA domain without moving its data, add `bloom.ingida.com` as a custom domain to this existing deployment and configure the required DNS records with the hosting provider. No database migration is needed.

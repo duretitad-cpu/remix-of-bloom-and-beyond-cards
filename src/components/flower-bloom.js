@@ -99,12 +99,12 @@ const scale = Math.min(BLOOM_FOOTPRINT / dimensions.x, (BLOOM_FOOTPRINT * 1076 /
 root.position.x = -(bounds.min.x + bounds.max.x) / 2;
 root.position.z = -(bounds.min.z + bounds.max.z) / 2;
 const spin = new T.Group(); spin.add(root);
-const group = new T.Group(); group.add(spin);
-if (upright) { group.rotation.x = Math.PI / 2; group.scale.setScalar(scale); }
+const bloomGroup = new T.Group(); bloomGroup.add(spin);
+if (upright) { bloomGroup.rotation.x = Math.PI / 2; bloomGroup.scale.setScalar(scale); }
 animate(0);
 let shown = -1;
 return {
- group, height: dimensions.y, center, half, distance,
+ group: bloomGroup, height: dimensions.y, center, half, distance,
  update(elapsed) { const value = bloomProgress(elapsed); if (value !== shown) { animate(value); shown = value; } },
  setSpin(value) { spin.rotation.y = value; },
  dispose() {

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Instagram, Linkedin, Music2, X } from 'lucide-react';
+import { Box, Camera, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
@@ -15,15 +15,6 @@ type MindAnchor = { group: THREE.Group; onTargetFound?: () => void; onTargetLost
 type MindViewer = {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera;
   start: () => Promise<void>; stop: () => void; addAnchor: (index: number) => MindAnchor; resize: () => void;
-};
-
-const flowerSubtitles: Record<FlowerKind, { amharic: string; botanical: string }> = {
-  adey: { amharic: 'አደይ አበባ', botanical: 'Bidens macroptera' },
-  lily: { amharic: 'የሐበሻ ሊሊ', botanical: 'Crinum abyssinicum' },
-  crinum: { amharic: 'የደጋ ክሪነም', botanical: 'Crinum bambusetum' },
-  poker: { amharic: 'እሳት አበባ', botanical: 'Kniphofia foliosa' },
-  thistle: { amharic: 'የሾክ አበባ', botanical: 'Carduus nyassanus' },
-  sedum: { amharic: 'የሐበሻ ሴደም', botanical: 'Sedum epidendrum' },
 };
 
 export default function ARCamera({ target, artwork, flower = 'adey', onClose }: { target: string; artwork: string; flower?: FlowerKind; onClose: () => void }) {
@@ -307,28 +298,20 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         {mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}
         {recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}
       </div>
-      <p className="camera-status" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
+      <p className="sr-only" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
       <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pb-8 pointer-events-auto" data-camera-overlay>
-        <span className="font-serif text-2xl font-light lowercase tracking-wider text-white">ingida</span>
-
-        <div className="text-center">
-          <div className="text-base font-medium tracking-wide text-white">
-            {flowerNames[flower]} · <span className="font-normal">{flowerSubtitles[flower]?.amharic ?? flowerSubtitles.adey.amharic}</span>
-          </div>
-          <div className="text-xs italic tracking-wider text-white/75">
-            {flowerSubtitles[flower]?.botanical ?? flowerSubtitles.adey.botanical}
-          </div>
-        </div>
-        {message && <p className="camera-hint" role="status">{message}</p>}
+        {message && <p className="sr-only" role="status">{message}</p>}
 
         <div className="flex w-full max-w-sm items-center gap-3 px-2">
           <button
             type="button"
             onClick={replayBloom}
             disabled={!ready && mode === 'ar'}
-            className="rounded-full border border-white/70 bg-black/20 px-3.5 py-1 text-xs font-medium text-white backdrop-blur-md transition active:scale-95 disabled:opacity-50"
+            aria-label="Bloom again"
+            title="Bloom again"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-50"
           >
-            Bloom again
+            <RotateCcw className="size-5" />
           </button>
           <div className="relative flex h-4 flex-1 items-center" aria-label="Bloom timeline">
             <div className="h-1 w-full rounded-full bg-white/30" />
@@ -370,10 +353,11 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           <button
             type="button"
             onClick={handleShareMyFlower}
+            aria-label={recording ? 'Recording flower video' : 'Share my flower'}
             disabled={!ready || !canRecord || recording || mode !== 'ar'}
             className="flex h-11 flex-1 items-center justify-center rounded-full bg-white text-xs font-semibold tracking-wider text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-75"
           >
-            {recording ? 'RECORDING…' : 'SHARE MY FLOWER'}
+            <Share2 className="size-5" />
           </button>
         </div>
       </div>

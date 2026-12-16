@@ -1,0 +1,43 @@
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
+> user will likely lose their project history.
+>
+> Commits you push to the connected branch sync back to Lovable and show up in
+> the editor, so keep the branch in a working state.
+
+## What Lovable manages
+
+Rules outside this block are the project's own. Change the pieces below in
+Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
+connected, `send_message` asks Lovable to do it; otherwise ask the user to
+use the editor.
+
+- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
+  Ask Lovable to change the schema.
+- **Generated files.** Do not edit a file whose header says it is automatically
+  generated.
+- **AI gateway.** Keep model calls on Lovable's gateway, and keep
+  `LOVABLE_API_KEY` out of browser code.
+- **Connectors.** Lovable provides native connectors. `list_connectors` shows
+  which are enabled; `add_connector` only returns the dashboard link. When a
+  connector is enabled, calls go through the connector gateway and need
+  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
+  own key and store it in Secrets.
+- **Secrets.** Lovable manages them. Do not put secret values in the repo.
+<!-- LOVABLE:END -->
+
+## Application rules
+- Keep public card journeys in `/card/$id` and the private operator workspace at `/`; only accounts with the admin role in `public.user_roles` may manage batches, while published card journeys stay public.
+- Keep quiz unlocks in the database (card_unlocks via the unlock_card / has_card_unlock RPCs, no visitor accounts) and verify the unlock row before opening AR; browser storage only retains unfinished answers. Why: visitors give name+phone instead of signing up, and the table stays unreadable to them.
+- Load the image tracking and Three.js viewer only after the user requests camera access; browser-only libraries must stay outside SSR imports.
+- Keep business-card proportions and print dimensions in the global design system so all previews and exports use the same physical format.
+- Render the bloom from a copied image-anchor pose outside MindAR's auto-hidden anchor; briefly fade lost poses rather than pretending to world-track after image loss.
+- Fit flower bases and petal footprints inside the card independently of stem height, so tall hero blooms create parallax without sideways spill.
+- Record AR by compositing the tracker-sized video crop with the WebGL canvas immediately after rendering; keep capture local and offer native file sharing with download fallback.
+
+- AR pose is damped (slerp/lerp, dead-zone for small jitter) in the render loop for a fixed-base feel; raw MindAR poses tilt visibly.
+- Combine compiled card/poster descriptors at camera startup with stable anchor indices (card 0, poster 1); keep the welcome scene inside the existing quiz-unlocked viewer, not a public bypass route.
+- Preserve the supplied procedural welcome scene in welcome-experience.ts; dispose its textures and geometry when the camera closes to avoid GPU leaks.

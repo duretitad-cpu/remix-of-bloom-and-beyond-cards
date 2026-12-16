@@ -1,0 +1,17 @@
+# Flower card Web AR
+
+- [x] Standard card-batch flow: QR code → five-question quiz → name and phone → AR unlock
+- [x] Create and publish the first 100-card batch, **The Classic**
+- [x] Restrict the workspace to an approved operator with email and password only
+- [x] Disable Google/Lovable sign-in and public account creation
+- [x] Add high-resolution QR download for the printed card back
+- [x] Create and assign the approved operator account, then verify dashboard access and QR download
+- [x] Simplify the operator dashboard and align its branding with ingida.com
+- [ ] Confirm the approved operator’s email address (waiting for the recipient to open the confirmation email)
+- [x] Apply the supplied INGIDA card artwork and 3D image-tracking flower animation
+- [ ] Verify the new tracking target and tall bloom on the physical card at front and side angles (waiting for a phone test)
+- [x] Improve bloom alignment and tracking tolerance; add square AR recording and sharing
+- [x] Replace The Classic artwork with the scanned INGIDA card and deepen the reference-inspired 3D bloom
+- [x] Add supplied welcome poster AR to the existing quiz-unlocked camera, preserving card tracking
+- [x] Check poster rendering, combined targets and quiz-only access (browser simulated poster; unlock responses mocked; 16 tests passed)
+- [ ] Verify card-to-poster recognition on a phone with the printed artwork (waiting for a physical phone test)

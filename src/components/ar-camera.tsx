@@ -1,0 +1,239 @@
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
+import * as THREE from 'three';
+import { Box, Camera, Download, RotateCcw, Share2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { createAdeyBloom, type AdeyBloom } from '@/components/adey-bloom';
+const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
+import { downloadRecording, recordAR } from '@/components/ar-recording';
+import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+import { createWelcomeExperience } from '@/components/welcome-experience';
+import { loadCombinedARTargets } from '@/lib/ar-targets';
+import posterTarget from '@/assets/welcome-targets.mind.asset.json';
+import posterContact from '@/assets/welcome-contact.vcf.asset.json';
+
+type MindAnchor = { group: THREE.Group; onTargetFound?: () => void; onTargetLost?: () => void; onTargetUpdate?: () => void };
+type MindViewer = {
+  renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera;
+  start: () => Promise<void>; stop: () => void; addAnchor: (index: number) => MindAnchor; resize: () => void;
+};
+
+export default function ARCamera({ target, artwork, onClose }: { target: string; artwork: string; onClose: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const replay = useRef<() => void>(() => {});
+  const viewerRef = useRef<MindViewer | null>(null);
+  const capture = useRef<ReturnType<typeof recordAR> | null>(null);
+  const [status, setStatus] = useState('Preparing your 3D flowers…');
+  const [ready, setReady] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [clip, setClip] = useState<File | null>(null);
+  const [message, setMessage] = useState('');
+  const [canRecord, setCanRecord] = useState(false);
+  const [mode, setMode] = useState<'ar' | 'orbit'>('ar');
+  const [orbitReplay, setOrbitReplay] = useState(0);
+  const [posterVisible, setPosterVisible] = useState(false);
+  const spin = useRef(0);
+  const drag = useRef<{ id: number; x: number } | null>(null);
+
+  useEffect(() => {
+    setCanRecord(typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function');
+    let alive = true;
+    let viewer: MindViewer | undefined;
+    let bloom: AdeyBloom | undefined;
+    let observer: ResizeObserver | undefined;
+    let poster: Awaited<ReturnType<typeof createWelcomeExperience>> | undefined;
+    let combinedUrl: string | undefined;
+    const abort = new AbortController();
+    const container = host.current;
+    async function start() {
+      try {
+        const url = 'https://esm.sh/mind-ar@1.2.5/dist/mindar-image-three.prod.js?deps=three@0.160.0';
+        const module = await (import(/* @vite-ignore */ url) as Promise<{ MindARThree: new (options: { container: HTMLElement; imageTargetSrc: string } & typeof TRACKING_OPTIONS) => MindViewer }>);
+        combinedUrl = await loadCombinedARTargets(target, posterTarget.url, abort.signal);
+        if (!alive) { URL.revokeObjectURL(combinedUrl); return; }
+        poster = await createWelcomeExperience();
+        if (!alive) { poster.dispose(); return; }
+        // Upright on the card: 0.045 keeps the eight-ray heads inside the 1708×1076 card face.
+        const flowerScene = createAdeyBloom({ scale: 0.045, upright: true });
+        flowerScene.group.visible = false;
+        bloom = flowerScene;
+        if (!alive || !container) { flowerScene.dispose(); return; }
+        viewer = new module.MindARThree({ container, imageTargetSrc: combinedUrl, ...TRACKING_OPTIONS });
+        viewerRef.current = viewer;
+        viewer.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        viewer.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        viewer.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        viewer.renderer.toneMappingExposure = 0.95;
+        viewer.renderer.shadowMap.enabled = true;
+        viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const anchor = viewer.addAnchor(0);
+        const signAnchor = viewer.addAnchor(1);
+        const welcome = poster;
+        let signTracked = false;
+        signAnchor.group.add(welcome.root);
+        signAnchor.onTargetFound = () => {
+          signTracked = true; welcome.show(); setPosterVisible(true);
+          setStatus('INGIDA welcome sign · explore the app');
+        };
+        signAnchor.onTargetLost = () => {
+          signTracked = false; welcome.hide(); setPosterVisible(false);
+          setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
+        };
+        // MindAR clears its anchor matrix on loss. A separate pose permits a short, honest fade.
+        const pose = new THREE.Group();
+        pose.matrixAutoUpdate = false;
+        pose.add(flowerScene.group);
+        viewer.scene.add(pose);
+        const clock = new THREE.Clock();
+        let foundAt: number | null = null;
+        let lostAt: number | null = null;
+        let tracked = false;
+        const fadeMaterials = new Map<THREE.Material, number>();
+        flowerScene.group.traverse(object => {
+          if (object instanceof THREE.Mesh) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            materials.forEach(material => { fadeMaterials.set(material, material.opacity); material.transparent = true; });
+          }
+        });
+        anchor.onTargetFound = () => {
+          tracked = true;
+          lostAt = null;
+          if (foundAt === null) foundAt = clock.getElapsedTime();
+          if (!signTracked) setStatus('Adey Abeba · drag to spin');
+        };
+        anchor.onTargetLost = () => {
+          tracked = false;
+          lostAt = clock.getElapsedTime();
+          if (!signTracked) setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
+        };
+        // Fixed-base feel: damp the raw per-frame pose so the bouquet sits still on the card.
+        const goalPos = new THREE.Vector3(), goalRot = new THREE.Quaternion(), goalScale = new THREE.Vector3();
+        const curPos = new THREE.Vector3(), curRot = new THREE.Quaternion(), curScale = new THREE.Vector3();
+        let hasPose = false;
+        anchor.onTargetUpdate = () => {
+          if (!anchor.group.visible) return;
+          anchor.group.matrix.decompose(goalPos, goalRot, goalScale);
+          if (!hasPose) { curPos.copy(goalPos); curRot.copy(goalRot); curScale.copy(goalScale); hasPose = true; }
+        };
+        let lastFrame = 0;
+        replay.current = () => { if (signTracked) welcome.show(); else if (tracked) foundAt = clock.getElapsedTime(); };
+        await viewer.start();
+        if (!alive) { viewer.stop(); return; }
+        setStatus('Point at your INGIDA card or the welcome sign. Keep the artwork in view.');
+        observer = new ResizeObserver(() => viewer?.resize());
+        observer.observe(container);
+        const current = viewer;
+        let firstFrameRendered = false;
+        current.renderer.setAnimationLoop(() => {
+          const now = clock.getElapsedTime();
+          const dt = Math.min(0.1, now - lastFrame); lastFrame = now;
+          if (hasPose && tracked) {
+            // Small motions are tracker noise: hold almost still. Real camera moves catch up quickly.
+            const angle = curRot.angleTo(goalRot);
+            const dist = curPos.distanceTo(goalPos) / Math.max(goalScale.x, 1e-6);
+            const rotRate = angle < 0.05 ? 2 : 10, posRate = dist < 0.03 ? 3 : 12;
+            curRot.slerp(goalRot, 1 - Math.exp(-rotRate * dt));
+            curPos.lerp(goalPos, 1 - Math.exp(-posRate * dt));
+            curScale.lerp(goalScale, 1 - Math.exp(-posRate * dt));
+            pose.matrix.compose(curPos, curRot, curScale);
+            pose.matrixWorldNeedsUpdate = true;
+          }
+          const opacity = foundAt === null ? 0 : trackingOpacity(lostAt, now);
+          flowerScene.group.visible = opacity > 0;
+          fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
+          flowerScene.setSpin(spin.current);
+          flowerScene.update(foundAt === null ? 0 : now - foundAt, now);
+          welcome.update(now * 1000);
+          current.renderer.render(current.scene, current.camera);
+          capture.current?.draw();
+          if (alive && !firstFrameRendered) { firstFrameRendered = true; setReady(true); }
+        });
+      } catch (error) {
+        if (!alive) return;
+        console.error('AR camera initialization failed', error);
+        if (alive) { setReady(false); setStatus('Camera could not open. Allow camera access, then close and try again.'); }
+      }
+    }
+    void start();
+    return () => {
+      alive = false;
+      abort.abort();
+      if (combinedUrl) URL.revokeObjectURL(combinedUrl);
+      observer?.disconnect();
+      capture.current?.dispose();
+      capture.current = null;
+      viewerRef.current = null;
+      replay.current = () => {};
+      viewer?.renderer.setAnimationLoop(null);
+      // stop can throw when permission was denied before the controller was created.
+      try { viewer?.stop(); } catch { /* Release any partial camera stream below. */ }
+      const video = container?.querySelector('video');
+      if (video?.srcObject instanceof MediaStream) video.srcObject.getTracks().forEach(track => track.stop());
+      bloom?.dispose();
+      poster?.dispose();
+      viewer?.renderer.dispose();
+      container?.replaceChildren();
+    };
+  }, [target, artwork]);
+
+  function onDown(event: PointerEvent<HTMLDivElement>) { if (mode !== 'ar' || drag.current) return; drag.current = { id: event.pointerId, x: event.clientX }; event.currentTarget.setPointerCapture(event.pointerId); }
+  function onMove(event: PointerEvent<HTMLDivElement>) { const d = drag.current; if (!d || d.id !== event.pointerId) return; spin.current = spinFromDrag(spin.current, event.clientX - d.x, event.currentTarget.clientWidth); d.x = event.clientX; }
+  function onUp(event: PointerEvent<HTMLDivElement>) { if (drag.current?.id === event.pointerId) drag.current = null; }
+  function replayBloom() { if (mode === 'orbit') setOrbitReplay(v => v + 1); else replay.current(); }
+
+  useEffect(() => {
+    if (!recording) return;
+    const timer = window.setInterval(() => setSeconds(value => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [recording]);
+
+  function toggleRecording() {
+    if (recording) { capture.current?.stop(); setMessage('Finishing your clip…'); return; }
+    const video = host.current?.querySelector('video');
+    const viewer = viewerRef.current;
+    if (!video?.videoWidth || !viewer) return;
+    setMessage('');
+    try {
+      capture.current = recordAR(video, viewer.renderer.domElement, file => {
+        capture.current = null; setClip(file); setRecording(false); setMessage('Your clip is ready. Share or save it below.');
+      }, () => { capture.current = null; setRecording(false); setMessage('Recording failed. Please try again.'); });
+      setSeconds(0); setClip(null); setRecording(true);
+    } catch { setMessage('This browser cannot record AR. Try Safari on iPhone or Chrome on Android.'); }
+  }
+
+  async function share() {
+    if (!clip) return;
+    if (navigator.canShare?.({ files: [clip] })) {
+      try { await navigator.share({ files: [clip], title: 'INGIDA in Bloom' }); return; }
+      catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        setMessage('Sharing is unavailable here. Use Save to keep your clip.'); return;
+      }
+    }
+    downloadRecording(clip);
+    setMessage('Clip downloaded. Share it from your files.');
+  }
+
+  return (
+    <div className="camera-stage" role="dialog" aria-modal="true" aria-label="INGIDA AR camera" data-scene-ready={ready ? 'true' : undefined}>
+      <div className="camera-heading"><span>INGIDA IN BLOOM</span><Button variant="secondary" size="icon" aria-label="Close camera" onClick={onClose}><X /></Button></div>
+      <div className="camera-mode" role="group" aria-label="View mode"><button type="button" aria-pressed={mode === 'ar'} onClick={() => setMode('ar')}><Camera />AR Camera</button><button type="button" aria-pressed={mode === 'orbit'} disabled={recording} onClick={() => setMode('orbit')}><Box />3D Orbit</button></div>
+      <div className="camera-window" data-testid="ar-square" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}><div ref={host} className="camera-host" />{mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} /></Suspense>}{recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}</div>
+      <p className="camera-status" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
+      {posterVisible && mode === 'ar' && <nav className="poster-actions" aria-label="INGIDA welcome sign links">
+        <a href="https://instagram.com/ingida.bet" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://www.tiktok.com/@ingida.bet" target="_blank" rel="noopener noreferrer">TikTok</a>
+        <a href="https://www.linkedin.com/company/ingida" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href={posterContact.url} download="Kybroni-ingida.vcf">Save contact</a>
+      </nav>}
+      {message && <p className="camera-hint" role="status">{message}</p>}
+      <div className="camera-controls">
+        <div className="camera-control"><Button variant="secondary" size="icon" aria-label="Replay bloom" disabled={!ready && mode === 'ar'} onClick={replayBloom}><RotateCcw /></Button><span>Replay</span></div>
+        <div className="camera-control"><button className="camera-record" aria-label={recording ? 'Stop recording' : 'Record AR'} data-recording={recording} disabled={!ready || !canRecord || mode === 'orbit'} onClick={toggleRecording}><span className="camera-record-dot" /></button><span>{recording ? 'Stop' : 'Record'}</span></div>
+        <div className="camera-control"><Button variant="secondary" size="icon" aria-label="Share recording" disabled={!clip || recording} onClick={() => void share()}><Share2 /></Button><span>Share</span></div>
+        {clip && !recording && <div className="camera-control"><Button variant="secondary" size="icon" aria-label="Save recording" onClick={() => downloadRecording(clip)}><Download /></Button><span>Save</span></div>}
+      </div>
+      <p className="camera-hint">{canRecord ? 'Square video · up to 60 seconds · no microphone audio' : 'Recording is unavailable in this browser.'}</p>
+    </div>
+  );
+}

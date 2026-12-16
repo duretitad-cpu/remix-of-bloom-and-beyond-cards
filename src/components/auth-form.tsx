@@ -9,13 +9,11 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState('');
-  const [verificationRequired, setVerificationRequired] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
     setNotice('');
-    setVerificationRequired(false);
     setBusy(true);
     try {
       if (creating) {
@@ -30,9 +28,6 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
       onSuccess?.();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Please try again.');
-      setVerificationRequired(
-        typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'email_not_confirmed',
-      );
     } finally {
       setBusy(false);
     }
@@ -68,7 +63,7 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
           maxLength={255}
           required
           value={email}
-          onChange={event => { setEmail(event.target.value); setVerificationRequired(false); }}
+          onChange={event => setEmail(event.target.value)}
           placeholder="operator@ingida.com"
         />
       </label>
@@ -86,7 +81,7 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="text-sm" role="status">{notice}</p>}
-      {verificationRequired && <button type="button" className="text-xs underline" disabled={busy} onClick={() => void resendConfirmation()}>Resend confirmation email</button>}
+      {!creating && <button type="button" className="text-xs underline" disabled={busy} onClick={() => void resendConfirmation()}>Resend confirmation email</button>}
       <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : creating ? 'Create operator account' : 'Sign in to workspace'}</Button>
       <button type="button" className="text-xs underline" onClick={() => { setCreating(!creating); setError(''); }}>{creating ? 'I already have an account' : 'First time? Create your account'}</button>
       <p className="text-center text-xs text-muted-foreground">Private operator access only. Card recipients never need an account.</p>

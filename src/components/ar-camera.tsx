@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Download, RotateCcw, Share2, X } from 'lucide-react';
+import { Box, Camera, Instagram, Linkedin, Music2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
@@ -10,12 +10,20 @@ import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules'
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
-import posterContact from '@/assets/welcome-contact.vcf.asset.json';
 
 type MindAnchor = { group: THREE.Group; onTargetFound?: () => void; onTargetLost?: () => void; onTargetUpdate?: () => void };
 type MindViewer = {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera;
   start: () => Promise<void>; stop: () => void; addAnchor: (index: number) => MindAnchor; resize: () => void;
+};
+
+const flowerSubtitles: Record<FlowerKind, { amharic: string; botanical: string }> = {
+  adey: { amharic: 'አደይ አበባ', botanical: 'Bidens macroptera' },
+  lily: { amharic: 'የሐበሻ ሊሊ', botanical: 'Crinum abyssinicum' },
+  crinum: { amharic: 'የደጋ ክሪነም', botanical: 'Crinum bambusetum' },
+  poker: { amharic: 'እሳት አበባ', botanical: 'Kniphofia foliosa' },
+  thistle: { amharic: 'የሾክ አበባ', botanical: 'Carduus nyassanus' },
+  sedum: { amharic: 'የሐበሻ ሴደም', botanical: 'Sedum epidendrum' },
 };
 
 export default function ARCamera({ target, artwork, flower = 'adey', onClose }: { target: string; artwork: string; flower?: FlowerKind; onClose: () => void }) {
@@ -32,7 +40,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const [canRecord, setCanRecord] = useState(false);
   const [mode, setMode] = useState<'ar' | 'orbit'>('ar');
   const [orbitReplay, setOrbitReplay] = useState(0);
-  const [posterVisible, setPosterVisible] = useState(false);
   const spin = useRef(0);
   const drag = useRef<{ id: number; x: number } | null>(null);
 
@@ -95,11 +102,11 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           const signAnchor = viewer.addAnchor(1);
           signAnchor.group.add(welcome.root);
           signAnchor.onTargetFound = () => {
-            signTracked = true; welcome.show(); setPosterVisible(true);
+            signTracked = true; welcome.show();
             setStatus('INGIDA welcome sign · explore the app');
           };
           signAnchor.onTargetLost = () => {
-            signTracked = false; welcome.hide(); setPosterVisible(false);
+            signTracked = false; welcome.hide();
             setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
           };
         }
@@ -206,7 +213,11 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     };
   }, [target, artwork, flower]);
 
-  function onDown(event: PointerEvent<HTMLDivElement>) { if (mode !== 'ar' || drag.current) return; drag.current = { id: event.pointerId, x: event.clientX }; event.currentTarget.setPointerCapture(event.pointerId); }
+  function onDown(event: PointerEvent<HTMLDivElement>) {
+    if (mode !== 'ar' || drag.current || (event.target instanceof Element && event.target.closest('[data-camera-overlay]'))) return;
+    drag.current = { id: event.pointerId, x: event.clientX };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
   function onMove(event: PointerEvent<HTMLDivElement>) { const d = drag.current; if (!d || d.id !== event.pointerId) return; spin.current = spinFromDrag(spin.current, event.clientX - d.x, event.currentTarget.clientWidth); d.x = event.clientX; }
   function onUp(event: PointerEvent<HTMLDivElement>) { if (drag.current?.id === event.pointerId) drag.current = null; }
   function replayBloom() { if (mode === 'orbit') setOrbitReplay(v => v + 1); else replay.current(); }
@@ -217,53 +228,155 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     return () => window.clearInterval(timer);
   }, [recording]);
 
-  function toggleRecording() {
-    if (recording) { capture.current?.stop(); setMessage('Finishing your clip…'); return; }
+  function recordFlower(onComplete: (file: File) => void) {
+    if (!canRecord || mode !== 'ar') {
+      setMessage('Recording is unavailable in this browser.');
+      return;
+    }
     const video = host.current?.querySelector('video');
     const viewer = viewerRef.current;
-    if (!video?.videoWidth || !viewer) return;
+    if (!video?.videoWidth || !viewer) {
+      setMessage('The camera is still starting. Please try again in a moment.');
+      return;
+    }
     setMessage('');
+    setSeconds(0);
+    setClip(null);
+    setRecording(true);
+    replayBloom();
     try {
-      capture.current = recordAR(video, viewer.renderer.domElement, file => {
-        capture.current = null; setClip(file); setRecording(false); setMessage('Your clip is ready. Share or save it below.');
-      }, () => { capture.current = null; setRecording(false); setMessage('Recording failed. Please try again.'); });
-      setSeconds(0); setClip(null); setRecording(true);
-    } catch { setMessage('This browser cannot record AR. Try Safari on iPhone or Chrome on Android.'); }
+      let activeCapture: ReturnType<typeof recordAR> | null = null;
+      activeCapture = recordAR(video, viewer.renderer.domElement, file => {
+        if (capture.current === activeCapture) capture.current = null;
+        setClip(file);
+        setRecording(false);
+        onComplete(file);
+      }, () => {
+        if (capture.current === activeCapture) capture.current = null;
+        setRecording(false);
+        setMessage('Recording failed. Please try again.');
+      });
+      capture.current = activeCapture;
+      window.setTimeout(() => activeCapture?.stop(), 4500);
+    } catch {
+      setRecording(false);
+      setMessage('This browser cannot record AR. Try Safari on iPhone or Chrome on Android.');
+    }
   }
 
-  async function share() {
-    if (!clip) return;
-    if (navigator.canShare?.({ files: [clip] })) {
-      try { await navigator.share({ files: [clip], title: 'INGIDA in Bloom' }); return; }
-      catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        setMessage('Sharing is unavailable here. Use Save to keep your clip.'); return;
+  async function exportClip(file: File) {
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'INGIDA in Bloom',
+          text: 'Watch my flower card bloom in augmented reality!',
+        });
+        return;
       }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      downloadRecording(file);
+      setMessage('Sharing is unavailable here. Your clip was downloaded instead.');
+      return;
     }
-    downloadRecording(clip);
+    downloadRecording(file);
     setMessage('Clip downloaded. Share it from your files.');
   }
 
+  function handleShareMyFlower() {
+    if (recording) return;
+    if (clip) {
+      void exportClip(clip);
+      return;
+    }
+    recordFlower(file => { void exportClip(file); });
+  }
+
   return (
-    <div className="camera-stage" role="dialog" aria-modal="true" aria-label="INGIDA AR camera" data-scene-ready={ready ? 'true' : undefined}>
-      <div className="camera-heading"><span>INGIDA IN BLOOM</span><Button variant="secondary" size="icon" aria-label="Close camera" onClick={onClose}><X /></Button></div>
-      <div className="camera-mode" role="group" aria-label="View mode"><button type="button" aria-pressed={mode === 'ar'} onClick={() => setMode('ar')}><Camera />AR Camera</button><button type="button" aria-pressed={mode === 'orbit'} disabled={recording} onClick={() => setMode('orbit')}><Box />3D Orbit</button></div>
-      <div className="camera-window" data-testid="ar-square" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}><div ref={host} className="camera-host" />{mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}{recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}</div>
-      <p className="camera-status" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
-      {posterVisible && mode === 'ar' && <nav className="poster-actions" aria-label="INGIDA welcome sign links">
-        <a href="https://instagram.com/ingida.bet" target="_blank" rel="noopener noreferrer">Instagram</a>
-        <a href="https://www.tiktok.com/@ingida.bet" target="_blank" rel="noopener noreferrer">TikTok</a>
-        <a href="https://www.linkedin.com/company/ingida" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href={posterContact.url} download="Kybroni-ingida.vcf">Save contact</a>
-      </nav>}
-      {message && <p className="camera-hint" role="status">{message}</p>}
-      <div className="camera-controls">
-        <div className="camera-control"><Button variant="secondary" size="icon" aria-label="Replay bloom" disabled={!ready && mode === 'ar'} onClick={replayBloom}><RotateCcw /></Button><span>Replay</span></div>
-        <div className="camera-control"><button className="camera-record" aria-label={recording ? 'Stop recording' : 'Record AR'} data-recording={recording} disabled={!ready || !canRecord || mode === 'orbit'} onClick={toggleRecording}><span className="camera-record-dot" /></button><span>{recording ? 'Stop' : 'Record'}</span></div>
-        <div className="camera-control"><Button variant="secondary" size="icon" aria-label="Share recording" disabled={!clip || recording} onClick={() => void share()}><Share2 /></Button><span>Share</span></div>
-        {clip && !recording && <div className="camera-control"><Button variant="secondary" size="icon" aria-label="Save recording" onClick={() => downloadRecording(clip)}><Download /></Button><span>Save</span></div>}
+    <div className="camera-stage camera-fullscreen" role="dialog" aria-modal="true" aria-label="INGIDA AR camera" data-scene-ready={ready ? 'true' : undefined}>
+      <div className="camera-heading" data-camera-overlay>
+        <Button variant="secondary" size="icon" aria-label="Close camera" onClick={onClose}><X /></Button>
       </div>
-      <p className="camera-hint">{canRecord ? 'Square video · up to 60 seconds · no microphone audio' : 'Recording is unavailable in this browser.'}</p>
+      <div className="camera-mode" role="group" aria-label="View mode" data-camera-overlay>
+        <button type="button" aria-pressed={mode === 'ar'} onClick={() => setMode('ar')}><Camera />AR Camera</button>
+        <button type="button" aria-pressed={mode === 'orbit'} disabled={recording} onClick={() => setMode('orbit')}><Box />3D Orbit</button>
+      </div>
+      <div className="camera-window" data-testid="ar-camera-view" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <div ref={host} className="camera-host" />
+        {mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}
+        {recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}
+      </div>
+      <p className="camera-status" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
+      <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pb-8 pointer-events-auto" data-camera-overlay>
+        <span className="font-serif text-2xl font-light lowercase tracking-wider text-white">ingida</span>
+
+        <div className="text-center">
+          <div className="text-base font-medium tracking-wide text-white">
+            {flowerNames[flower]} · <span className="font-normal">{flowerSubtitles[flower]?.amharic ?? flowerSubtitles.adey.amharic}</span>
+          </div>
+          <div className="text-xs italic tracking-wider text-white/75">
+            {flowerSubtitles[flower]?.botanical ?? flowerSubtitles.adey.botanical}
+          </div>
+        </div>
+        {message && <p className="camera-hint" role="status">{message}</p>}
+
+        <div className="flex w-full max-w-sm items-center gap-3 px-2">
+          <button
+            type="button"
+            onClick={replayBloom}
+            disabled={!ready && mode === 'ar'}
+            className="rounded-full border border-white/70 bg-black/20 px-3.5 py-1 text-xs font-medium text-white backdrop-blur-md transition active:scale-95 disabled:opacity-50"
+          >
+            Bloom again
+          </button>
+          <div className="relative flex h-4 flex-1 items-center" aria-label="Bloom timeline">
+            <div className="h-1 w-full rounded-full bg-white/30" />
+            <div className="absolute right-0 size-3 rounded-full bg-white shadow" />
+          </div>
+        </div>
+
+        <div className="mt-1 flex w-full max-w-sm items-center justify-between gap-2 px-2">
+          <a
+            href="https://instagram.com/ingida.bet"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Instagram"
+            aria-label="Open INGIDA on Instagram"
+            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95"
+          >
+            <Instagram className="size-5" />
+          </a>
+          <a
+            href="https://www.tiktok.com/@ingida.bet"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="TikTok"
+            aria-label="Open INGIDA on TikTok"
+            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95"
+          >
+            <Music2 className="size-5" />
+          </a>
+          <a
+            href="https://www.linkedin.com/company/ingida"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="LinkedIn"
+            aria-label="Open INGIDA on LinkedIn"
+            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95"
+          >
+            <Linkedin className="size-5" />
+          </a>
+          <button
+            type="button"
+            onClick={handleShareMyFlower}
+            disabled={!ready || !canRecord || recording || mode !== 'ar'}
+            className="flex h-11 flex-1 items-center justify-center rounded-full bg-white text-xs font-semibold tracking-wider text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-75"
+          >
+            {recording ? 'RECORDING…' : 'SHARE MY FLOWER'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Box, Camera, Download, Instagram, Linkedin, Music2, Share2, X } from 'l
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
+import logo from '@/assets/ingida-logo.svg';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
 import { downloadRecording, recordAR } from '@/components/ar-recording';
 import { BLOOM_SECONDS, spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
@@ -22,7 +23,7 @@ const flowerCaptions: Record<FlowerKind, { name: string; amharic: string; botani
   lily: { name: 'Abyssinian Lily', amharic: 'የአቢሲኒያ ሊሊ', botanical: 'Crinum abyssinicum' },
   crinum: { name: 'Highland Crinum', amharic: 'የደጋ ሊሊ', botanical: 'Crinum bambusetum' },
   poker: { name: 'Red Hot Poker', amharic: 'ሹሹቤ', botanical: 'Kniphofia foliosa' },
-  thistle: { name: 'Milk Thistle', amharic: 'አሜከላ', botanical: 'Carduus nyassanus' },
+  thistle: { name: 'Milk Thistle', amharic: 'አሜከላ', botanical: 'Silybum marianum' },
   sedum: { name: 'Sedum', amharic: 'ሴደም', botanical: 'Sedum epidendrum' },
 };
 
@@ -43,8 +44,12 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const [flowerTracked, setFlowerTracked] = useState(false);
   const scrubber = useRef<HTMLInputElement>(null);
   const scrubbedBloom = useRef<number | null>(null);
+  const flowerSceneRef = useRef<FlowerBloom | null>(null);
   const spin = useRef(0);
   const tilt = useRef(0);
+  const zoom = useRef(1);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -86,6 +91,9 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         const flowerScene = createFlowerBloom(flower, { upright: true });
         flowerScene.group.visible = false;
         bloom = flowerScene;
+        flowerSceneRef.current = flowerScene;
+        zoom.current = 1;
+        flowerScene.setZoom(zoom.current);
         if (!alive || !container) { flowerScene.dispose(); return; }
         viewer = new module.MindARThree({ container, imageTargetSrc: combinedUrl, ...TRACKING_OPTIONS });
         viewerRef.current = viewer;
@@ -137,7 +145,10 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           tracked = true;
           lostAt = null;
           setFlowerTracked(true);
-          if (foundAt === null) foundAt = clock.getElapsedTime();
+          if (foundAt === null) {
+            foundAt = clock.getElapsedTime();
+            scrubbedBloom.current = null;
+          }
           if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
         };
         anchor.onTargetLost = () => {
@@ -158,9 +169,9 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         let lastFrame = 0;
         replay.current = () => {
           if (signTracked) welcome?.show();
-          else if (tracked) {
-            scrubbedBloom.current = null;
-            foundAt = clock.getElapsedTime();
+          else {
+            scrubbedBloom.current = tracked ? null : 0;
+            foundAt = tracked ? clock.getElapsedTime() : null;
             if (scrubber.current) scrubber.current.value = '0';
           }
         };
@@ -218,6 +229,10 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       capture.current?.dispose();
       capture.current = null;
       viewerRef.current = null;
+      flowerSceneRef.current = null;
+      pointers.current.clear();
+      pinch.current = null;
+      drag.current = null;
       replay.current = () => {};
       viewer?.renderer.setAnimationLoop(null);
       // stop can throw when permission was denied before the controller was created.
@@ -233,19 +248,70 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   }, [target, artwork, flower]);
 
   function onDown(event: PointerEvent<HTMLDivElement>) {
-    if (mode !== 'ar' || drag.current || event.button > 0) return;
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (mode !== 'ar' || event.button > 0) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (pointers.current.size >= 2) {
+      const points = [...pointers.current.values()];
+      const first = points[0];
+      const second = points[1];
+      if (!first || !second) return;
+      pinch.current = {
+        distance: Math.hypot(first.x - second.x, first.y - second.y),
+        zoom: zoom.current,
+      };
+      drag.current = null;
+      return;
+    }
+    if (pointers.current.size === 1) {
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }
   }
   function onMove(event: PointerEvent<HTMLDivElement>) {
+    const pointer = pointers.current.get(event.pointerId);
+    if (!pointer) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    if (pinch.current && pointers.current.size >= 2) {
+      const points = [...pointers.current.values()];
+      const first = points[0];
+      const second = points[1];
+      if (!first || !second) return;
+      const distance = Math.hypot(first.x - second.x, first.y - second.y);
+      const nextZoom = Math.max(0.55, Math.min(1.8, pinch.current.zoom * distance / Math.max(1, pinch.current.distance)));
+      zoom.current = nextZoom;
+      flowerSceneRef.current?.setZoom(nextZoom);
+      return;
+    }
     const d = drag.current;
     if (!d || d.id !== event.pointerId) return;
-    spin.current = spinFromDrag(spin.current, event.clientX - d.x, event.currentTarget.clientWidth);
-    tilt.current = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, spinFromDrag(tilt.current, event.clientY - d.y, event.currentTarget.clientHeight)));
+    spin.current = spinFromDrag(spin.current, d.x - event.clientX, event.currentTarget.clientWidth);
+    tilt.current = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, spinFromDrag(tilt.current, d.y - event.clientY, event.currentTarget.clientHeight)));
     d.x = event.clientX;
     d.y = event.clientY;
   }
-  function onUp(event: PointerEvent<HTMLDivElement>) { if (drag.current?.id === event.pointerId) drag.current = null; }
+  function onUp(event: PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+    drag.current = null;
+    if (pointers.current.size >= 2) {
+      const points = [...pointers.current.values()];
+      const first = points[0];
+      const second = points[1];
+      if (first && second) pinch.current = {
+        distance: Math.hypot(first.x - second.x, first.y - second.y),
+        zoom: zoom.current,
+      };
+      return;
+    }
+    pinch.current = null;
+    if (pointers.current.size === 1 && mode === 'ar') {
+      const remaining = pointers.current.entries().next().value;
+      if (remaining) {
+        const [id, point] = remaining;
+        drag.current = { id, x: point.x, y: point.y };
+      }
+    }
+  }
   function replayBloom() { if (mode === 'orbit') setOrbitReplay(v => v + 1); else replay.current(); }
   function scrubBloom(value: number) {
     scrubbedBloom.current = value * BLOOM_SECONDS;
@@ -342,7 +408,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         {message && <p className="sr-only" role="status">{message}</p>}
         {flowerTracked && mode === 'ar' && (
           <div className="camera-flower-caption" aria-live="polite">
-            <div className="camera-flower-wordmark">ingida</div>
+            <img src={logo} alt="INGIDA" className="camera-flower-logo" />
             <h1>
               {flowerCaptions[flower].name} · <span lang="am">{flowerCaptions[flower].amharic}</span>
             </h1>
@@ -354,7 +420,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           <button
             type="button"
             onClick={replayBloom}
-            disabled={!ready || (mode === 'ar' && !flowerTracked)}
+            disabled={!ready}
             aria-label="Bloom again"
             className="shrink-0 rounded-full border border-white/80 bg-black/20 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md transition active:scale-95 disabled:opacity-50"
           >
@@ -421,7 +487,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             type="button"
             onClick={handleShareMyFlower}
             aria-label={recording ? 'Recording flower video' : clip ? 'Share flower video' : 'Record flower video to share'}
-            disabled={!ready || !canRecord || recording || mode !== 'ar'}
+            disabled={!ready || !canRecord || recording || mode !== 'ar' || (!clip && !flowerTracked)}
             className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-75"
           >
             <Share2 className="size-4 shrink-0" />

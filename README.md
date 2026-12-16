@@ -22,3 +22,9 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## INGIDA Rewards CRM
+
+Quiz signups are sent to the validated intake endpoint built into the INGIDA Rewards website, where they appear in its operator CRM under source `bloom`. No separate server or shared token needs to be configured.
+
+To keep Bloom on the INGIDA domain without moving its data, add `bloom.ingida.com` as a custom domain to this existing deployment and configure the required DNS records with the hosting provider. No database migration is needed.

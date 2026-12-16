@@ -1,0 +1,2 @@
+ALTER TABLE public.card_unlocks DROP CONSTRAINT card_unlocks_answers_check;
+ALTER TABLE public.card_unlocks ADD CONSTRAINT card_unlocks_answers_check CHECK (jsonb_typeof(answers) = 'array' AND jsonb_array_length(answers) IN (4,5));

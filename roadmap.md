@@ -15,3 +15,7 @@
 - [x] Add supplied welcome poster AR to the existing quiz-unlocked camera, preserving card tracking
 - [x] Check poster rendering, combined targets and quiz-only access (browser simulated poster; unlock responses mocked; 16 tests passed)
 - [ ] Verify card-to-poster recognition on a phone with the printed artwork (waiting for a physical phone test)
+
+- [ ] Replace quiz with four spending questions, white/navy presentation and supplied logo
+- [ ] Integrate all six supplied blooms with answer-based selection in AR and orbit
+- [ ] Check quiz flow, six flower scenes and existing unlock compatibility

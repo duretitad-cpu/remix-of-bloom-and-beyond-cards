@@ -174,6 +174,14 @@
 .progress-track { display: flex; gap: 6px; margin: 20px 0; }
 .progress-piece { flex: 1; height: 4px; border-radius: 3px; background: var(--border); }
 .progress-piece.done { background: var(--gold); }
+ .quiz-page.light { background: var(--card); color: var(--navy); }
+.quiz-page.light .quiz-header { background: var(--card); }
+.quiz-logo { width: 138px; height: 52px; object-fit: contain; display: block; }
+.quiz-page.light .quiz-body p { color: var(--navy); opacity: .8; }
+.quiz-page.light .quiz-option { color: var(--navy); background: var(--card); border-color: var(--border); }
+.quiz-page.light .quiz-option[data-selected=true] { background: var(--navy); color: var(--navy-foreground); border-color: var(--navy); }
+.quiz-page.light .progress-piece.done { background: var(--navy); }
+.quiz-page.light .field input { background: var(--card); color: var(--navy); }
 .quiz-page.navy { background: var(--navy); color: var(--navy-foreground); }
 .quiz-page.navy .quiz-header { background: var(--navy); border-color: var(--navy-soft); }
 .quiz-page.navy .brand { color: var(--navy-foreground); }

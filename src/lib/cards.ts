@@ -5,13 +5,12 @@ import type { Database } from '@/integrations/supabase/types';
 export type Batch = Database['public']['Tables']['card_batches']['Row'];
 export const flowers = [{name:'INGIDA in Bloom',image:ingidaArtwork.url,target:ingidaTarget.url}];
 export const questions = [
- {title:'Which flower feels most like you?',options:['A bright sunflower','A classic rose','A curious wildflower','A quiet orchid']},
- {title:'Where would you plant your dream garden?',options:['On a sunny balcony','In a peaceful courtyard','In an open meadow','Anywhere with a little space']},
- {title:'What do flowers mean to you?',options:['A little everyday joy','A way to show love','A connection to nature','A fresh beginning']},
- {title:'Pick your favorite time to be outdoors.',options:['Early morning','A sunny afternoon','Golden hour','Under the stars']},
- {title:'What would you like to grow more of?',options:['Creativity','Connection','Calm','Adventure']},
+ {title:'Where do you spend the most?',options:['Dine','Travel','Access','Shop']},
+ {title:'How much do you spend on that monthly?',options:['5,000 ETB','10,000 ETB','15,000 ETB','30,000 ETB']},
+ {title:'If you could earn on your spending, where would you like to?',options:['Daily commute','Grocery shopping','Dining out','Taxi']},
+ {title:'Where would you like to redeem?',options:['Fuel','Sunday dinner','Delivery','Event entry']},
 ];
-export const answersSchema = z.array(z.number().int().min(0).max(3)).length(5);
+export const answersSchema = z.array(z.number().int().min(0).max(3)).length(4);
 export const contactSchema = z.object({name:z.string().trim().min(1,'Enter your name').max(80),phone:z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/,'Enter a valid phone number')});
 export function canUnlock(answers:unknown, contact:unknown) { return answersSchema.safeParse(answers).success && contactSchema.safeParse(contact).success; }
 const optionalHttps = z.string().trim().refine(v=>!v || /^https:\/\//.test(v),'Use a full HTTPS URL');

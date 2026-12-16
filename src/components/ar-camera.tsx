@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from '
 import * as THREE from 'three';
 import { Box, Camera, Download, RotateCcw, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { createAdeyBloom, type AdeyBloom } from '@/components/adey-bloom';
+import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
+import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
 import { downloadRecording, recordAR } from '@/components/ar-recording';
 import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
@@ -17,7 +18,7 @@ type MindViewer = {
   start: () => Promise<void>; stop: () => void; addAnchor: (index: number) => MindAnchor; resize: () => void;
 };
 
-export default function ARCamera({ target, artwork, onClose }: { target: string; artwork: string; onClose: () => void }) {
+export default function ARCamera({ target, artwork, flower = 'adey', onClose }: { target: string; artwork: string; flower?: FlowerKind; onClose: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const replay = useRef<() => void>(() => {});
   const viewerRef = useRef<MindViewer | null>(null);
@@ -39,7 +40,7 @@ export default function ARCamera({ target, artwork, onClose }: { target: string;
     setCanRecord(typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function');
     let alive = true;
     let viewer: MindViewer | undefined;
-    let bloom: AdeyBloom | undefined;
+    let bloom: FlowerBloom | undefined;
     let observer: ResizeObserver | undefined;
     let poster: Awaited<ReturnType<typeof createWelcomeExperience>> | undefined;
     let combinedUrl: string | undefined;
@@ -53,8 +54,8 @@ export default function ARCamera({ target, artwork, onClose }: { target: string;
         if (!alive) { URL.revokeObjectURL(combinedUrl); return; }
         poster = await createWelcomeExperience();
         if (!alive) { poster.dispose(); return; }
-        // Upright on the card: 0.045 keeps the eight-ray heads inside the 1708×1076 card face.
-        const flowerScene = createAdeyBloom({ scale: 0.045, upright: true });
+        // Fit the complete supplied flower footprint independently of stem height.
+        const flowerScene = createFlowerBloom(flower, { upright: true });
         flowerScene.group.visible = false;
         bloom = flowerScene;
         if (!alive || !container) { flowerScene.dispose(); return; }
@@ -99,7 +100,7 @@ export default function ARCamera({ target, artwork, onClose }: { target: string;
           tracked = true;
           lostAt = null;
           if (foundAt === null) foundAt = clock.getElapsedTime();
-          if (!signTracked) setStatus('Adey Abeba · drag to spin');
+          if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
         };
         anchor.onTargetLost = () => {
           tracked = false;
@@ -174,7 +175,7 @@ export default function ARCamera({ target, artwork, onClose }: { target: string;
       viewer?.renderer.dispose();
       container?.replaceChildren();
     };
-  }, [target, artwork]);
+  }, [target, artwork, flower]);
 
   function onDown(event: PointerEvent<HTMLDivElement>) { if (mode !== 'ar' || drag.current) return; drag.current = { id: event.pointerId, x: event.clientX }; event.currentTarget.setPointerCapture(event.pointerId); }
   function onMove(event: PointerEvent<HTMLDivElement>) { const d = drag.current; if (!d || d.id !== event.pointerId) return; spin.current = spinFromDrag(spin.current, event.clientX - d.x, event.currentTarget.clientWidth); d.x = event.clientX; }
@@ -218,7 +219,7 @@ export default function ARCamera({ target, artwork, onClose }: { target: string;
     <div className="camera-stage" role="dialog" aria-modal="true" aria-label="INGIDA AR camera" data-scene-ready={ready ? 'true' : undefined}>
       <div className="camera-heading"><span>INGIDA IN BLOOM</span><Button variant="secondary" size="icon" aria-label="Close camera" onClick={onClose}><X /></Button></div>
       <div className="camera-mode" role="group" aria-label="View mode"><button type="button" aria-pressed={mode === 'ar'} onClick={() => setMode('ar')}><Camera />AR Camera</button><button type="button" aria-pressed={mode === 'orbit'} disabled={recording} onClick={() => setMode('orbit')}><Box />3D Orbit</button></div>
-      <div className="camera-window" data-testid="ar-square" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}><div ref={host} className="camera-host" />{mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} /></Suspense>}{recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}</div>
+      <div className="camera-window" data-testid="ar-square" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}><div ref={host} className="camera-host" />{mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}{recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}</div>
       <p className="camera-status" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
       {posterVisible && mode === 'ar' && <nav className="poster-actions" aria-label="INGIDA welcome sign links">
         <a href="https://instagram.com/ingida.bet" target="_blank" rel="noopener noreferrer">Instagram</a>

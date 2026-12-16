@@ -41,3 +41,6 @@ use the editor.
 - AR pose is damped (slerp/lerp, dead-zone for small jitter) in the render loop for a fixed-base feel; raw MindAR poses tilt visibly.
 - Combine compiled card/poster descriptors at camera startup with stable anchor indices (card 0, poster 1); keep the welcome scene inside the existing quiz-unlocked viewer, not a public bypass route.
 - Preserve the supplied procedural welcome scene in welcome-experience.ts; dispose its textures and geometry when the camera closes to avoid GPU leaks.
+
+- Keep the supplied flower geometry helpers in flower-bloom.js with a typed host contract in flower-bloom.d.ts; use the shared factory for both AR and orbit to preserve the attachments without duplicating scenes.
+- Keep answer-to-flower selection in flower-selection.ts and version unfinished quiz storage when question meanings change; this avoids interpreting old flower quiz answers as spending preferences.

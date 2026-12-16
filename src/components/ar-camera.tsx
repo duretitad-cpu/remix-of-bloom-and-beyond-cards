@@ -17,6 +17,15 @@ type MindViewer = {
   start: () => Promise<void>; stop: () => void; addAnchor: (index: number) => MindAnchor; resize: () => void;
 };
 
+const flowerCaptions: Record<FlowerKind, string> = {
+  adey: 'Adey Abeba · አደይ አበባ',
+  lily: 'Abyssinian Lily · የአቢሲኒያ ሊሊ',
+  crinum: 'Highland Crinum · የደጋ ሊሊ',
+  poker: 'Red Hot Poker · ሹሹቤ',
+  thistle: 'Milk Thistle · አሜከላ',
+  sedum: 'Sedum · ሴደም',
+};
+
 export default function ARCamera({ target, artwork, flower = 'adey', onClose }: { target: string; artwork: string; flower?: FlowerKind; onClose: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const replay = useRef<() => void>(() => {});
@@ -31,6 +40,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const [canRecord, setCanRecord] = useState(false);
   const [mode, setMode] = useState<'ar' | 'orbit'>('ar');
   const [orbitReplay, setOrbitReplay] = useState(0);
+  const [flowerTracked, setFlowerTracked] = useState(false);
   const spin = useRef(0);
   const drag = useRef<{ id: number; x: number } | null>(null);
 
@@ -123,12 +133,14 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         anchor.onTargetFound = () => {
           tracked = true;
           lostAt = null;
+          setFlowerTracked(true);
           if (foundAt === null) foundAt = clock.getElapsedTime();
           if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
         };
         anchor.onTargetLost = () => {
           tracked = false;
           lostAt = clock.getElapsedTime();
+          setFlowerTracked(false);
           if (!signTracked) setStatus(trackingPrompt);
         };
         // Fixed-base feel: damp the raw per-frame pose so the bouquet sits still on the card.
@@ -197,6 +209,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       try { viewer?.stop(); } catch { /* Release any partial camera stream below. */ }
       const video = container?.querySelector('video');
       if (video?.srcObject instanceof MediaStream) video.srcObject.getTracks().forEach(track => track.stop());
+      setFlowerTracked(false);
       bloom?.dispose();
       poster?.dispose();
       viewer?.renderer.dispose();
@@ -301,6 +314,11 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       <p className="sr-only" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
       <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pb-8 pointer-events-auto" data-camera-overlay>
         {message && <p className="sr-only" role="status">{message}</p>}
+        {flowerTracked && mode === 'ar' && (
+          <div className="camera-flower-caption" aria-live="polite">
+            {flowerCaptions[flower]}
+          </div>
+        )}
 
         <div className="flex w-full max-w-sm items-center gap-3 px-2">
           <button

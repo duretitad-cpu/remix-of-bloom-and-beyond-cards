@@ -44,16 +44,33 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     let observer: ResizeObserver | undefined;
     let poster: Awaited<ReturnType<typeof createWelcomeExperience>> | undefined;
     let combinedUrl: string | undefined;
+    let hasCombinedTargets = false;
     const abort = new AbortController();
     const container = host.current;
     async function start() {
       try {
         const url = 'https://esm.sh/mind-ar@1.2.5/dist/mindar-image-three.prod.js?deps=three@0.160.0';
         const module = await (import(/* @vite-ignore */ url) as Promise<{ MindARThree: new (options: { container: HTMLElement; imageTargetSrc: string } & typeof TRACKING_OPTIONS) => MindViewer }>);
-        combinedUrl = await loadCombinedARTargets(target, posterTarget.url, abort.signal);
-        if (!alive) { URL.revokeObjectURL(combinedUrl); return; }
-        poster = await createWelcomeExperience();
-        if (!alive) { poster.dispose(); return; }
+        try {
+          combinedUrl = await loadCombinedARTargets(target, posterTarget.url, abort.signal);
+          hasCombinedTargets = true;
+        } catch (targetError) {
+          if (!alive) return;
+          console.warn('Welcome-sign tracking unavailable; using the card target only.', targetError);
+          combinedUrl = target;
+        }
+        if (!alive) {
+          if (combinedUrl && combinedUrl !== target) URL.revokeObjectURL(combinedUrl);
+          return;
+        }
+        if (hasCombinedTargets) {
+          try {
+            poster = await createWelcomeExperience();
+          } catch (posterError) {
+            console.warn('Welcome-sign scene unavailable; continuing with the card bloom.', posterError);
+          }
+        }
+        if (!alive) { poster?.dispose(); return; }
         // Fit the complete supplied flower footprint independently of stem height.
         const flowerScene = createFlowerBloom(flower, { upright: true });
         flowerScene.group.visible = false;
@@ -68,18 +85,23 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         viewer.renderer.shadowMap.enabled = true;
         viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         const anchor = viewer.addAnchor(0);
-        const signAnchor = viewer.addAnchor(1);
         const welcome = poster;
         let signTracked = false;
-        signAnchor.group.add(welcome.root);
-        signAnchor.onTargetFound = () => {
-          signTracked = true; welcome.show(); setPosterVisible(true);
-          setStatus('INGIDA welcome sign · explore the app');
-        };
-        signAnchor.onTargetLost = () => {
-          signTracked = false; welcome.hide(); setPosterVisible(false);
-          setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
-        };
+        if (hasCombinedTargets && welcome) {
+          const signAnchor = viewer.addAnchor(1);
+          signAnchor.group.add(welcome.root);
+          signAnchor.onTargetFound = () => {
+            signTracked = true; welcome.show(); setPosterVisible(true);
+            setStatus('INGIDA welcome sign · explore the app');
+          };
+          signAnchor.onTargetLost = () => {
+            signTracked = false; welcome.hide(); setPosterVisible(false);
+            setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
+          };
+        }
+        const trackingPrompt = hasCombinedTargets && welcome
+          ? 'Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.'
+          : 'Point at your card artwork. Move slowly and avoid glare.';
         // MindAR clears its anchor matrix on loss. A separate pose permits a short, honest fade.
         const pose = new THREE.Group();
         pose.matrixAutoUpdate = false;
@@ -105,7 +127,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         anchor.onTargetLost = () => {
           tracked = false;
           lostAt = clock.getElapsedTime();
-          if (!signTracked) setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
+          if (!signTracked) setStatus(trackingPrompt);
         };
         // Fixed-base feel: damp the raw per-frame pose so the bouquet sits still on the card.
         const goalPos = new THREE.Vector3(), goalRot = new THREE.Quaternion(), goalScale = new THREE.Vector3();
@@ -117,10 +139,12 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           if (!hasPose) { curPos.copy(goalPos); curRot.copy(goalRot); curScale.copy(goalScale); hasPose = true; }
         };
         let lastFrame = 0;
-        replay.current = () => { if (signTracked) welcome.show(); else if (tracked) foundAt = clock.getElapsedTime(); };
+        replay.current = () => { if (signTracked) welcome?.show(); else if (tracked) foundAt = clock.getElapsedTime(); };
         await viewer.start();
         if (!alive) { viewer.stop(); return; }
-        setStatus('Point at your INGIDA card or the welcome sign. Keep the artwork in view.');
+        setStatus(hasCombinedTargets && welcome
+          ? 'Point at your INGIDA card or the welcome sign. Keep the artwork in view.'
+          : 'Point at your INGIDA card. Keep the artwork in view.');
         observer = new ResizeObserver(() => viewer?.resize());
         observer.observe(container);
         const current = viewer;
@@ -144,7 +168,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
           flowerScene.setSpin(spin.current);
           flowerScene.update(foundAt === null ? 0 : now - foundAt, now);
-          welcome.update(now * 1000);
+          welcome?.update(now * 1000);
           current.renderer.render(current.scene, current.camera);
           capture.current?.draw();
           if (alive && !firstFrameRendered) { firstFrameRendered = true; setReady(true); }
@@ -159,7 +183,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     return () => {
       alive = false;
       abort.abort();
-      if (combinedUrl) URL.revokeObjectURL(combinedUrl);
+      if (combinedUrl && combinedUrl !== target) URL.revokeObjectURL(combinedUrl);
       observer?.disconnect();
       capture.current?.dispose();
       capture.current = null;

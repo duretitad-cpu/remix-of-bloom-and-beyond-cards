@@ -106,7 +106,7 @@ let shown = -1;
 return {
  group: bloomGroup, height: dimensions.y, center, half, distance,
  update(elapsed) { const value = bloomProgress(elapsed); if (value !== shown) { animate(value); shown = value; } },
- setSpin(value) { spin.rotation.y = value; },
+ setSpin(value, pitch = 0) { spin.rotation.order = 'YXZ'; spin.rotation.y = value; spin.rotation.x = pitch; },
  dispose() {
   const geometries = new Set(), materials = new Set(), textures = new Set();
   root.traverse(object => { if (!object.isMesh) return; geometries.add(object.geometry); for (const material of (Array.isArray(object.material) ? object.material : [object.material])) { materials.add(material); for (const value of Object.values(material)) if (value?.isTexture) textures.add(value); } });

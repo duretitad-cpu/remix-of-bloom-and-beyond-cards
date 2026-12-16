@@ -23,10 +23,10 @@ describe('Square card AR', () => {
 });
 import { bloomProgress, spinFromDrag } from '@/lib/ar-rules';
 describe('Adey Abeba bloom', () => {
-  it('unfolds from bud to full bloom over about 3.5 seconds', () => {
+  it('unfolds from bud to full bloom over about 8 seconds', () => {
     expect(bloomProgress(0)).toBe(0);
-    expect(bloomProgress(1.75)).toBeCloseTo(0.5);
-    expect(bloomProgress(3.5)).toBe(1);
+    expect(bloomProgress(4)).toBeCloseTo(0.5);
+    expect(bloomProgress(8)).toBe(1);
     expect(bloomProgress(10)).toBe(1);
   });
   it('a full-width swipe spins the bouquet one full turn', () => {

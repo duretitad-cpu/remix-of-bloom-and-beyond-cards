@@ -16,8 +16,8 @@ export function trackingOpacity(lostAt: number | null, now: number) {
 export function recordingMime(supported: (mime: string) => boolean) {
   return ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(supported);
 }
-export const BLOOM_SECONDS = 3.5;
+export const BLOOM_SECONDS = 8;
 /** Bud (0) to open bloom (1) over BLOOM_SECONDS after the card locks. */
 export function bloomProgress(elapsed: number) { return Math.max(0, Math.min(1, elapsed / BLOOM_SECONDS)); }
-/** A horizontal drag of `dx` pixels spins the bouquet one full turn across the viewport width. */
+/** A drag across one viewport dimension spins the bouquet one full turn. */
 export function spinFromDrag(spin: number, dx: number, width: number) { return spin + (dx / Math.max(1, width)) * Math.PI * 2; }

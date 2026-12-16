@@ -84,6 +84,10 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         viewer.renderer.toneMappingExposure = 0.95;
         viewer.renderer.shadowMap.enabled = true;
         viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        viewer.scene.add(new THREE.HemisphereLight(0xffffff, 0x43523a, 1.6));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+        keyLight.position.set(0.8, 1.2, 1.6);
+        viewer.scene.add(keyLight);
         const anchor = viewer.addAnchor(0);
         const welcome = poster;
         let signTracked = false;
@@ -140,6 +144,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         };
         let lastFrame = 0;
         replay.current = () => { if (signTracked) welcome?.show(); else if (tracked) foundAt = clock.getElapsedTime(); };
+        setStatus('Starting camera and image tracking…');
         await viewer.start();
         if (!alive) { viewer.stop(); return; }
         setStatus(hasCombinedTargets && welcome

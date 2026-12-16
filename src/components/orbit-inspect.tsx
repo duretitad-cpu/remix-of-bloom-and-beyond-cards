@@ -18,6 +18,10 @@ export default function OrbitInspect({ replayKey, flower = 'adey' }: { replayKey
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x43523a, 1.6));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(0.8, 1.2, 1.6);
+    scene.add(keyLight);
     const bloom = createFlowerBloom(flower); scene.add(bloom.group);
     const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
     const distance = Math.max(bloom.half * 1.2 / Math.tan(0.279), bloom.distance);

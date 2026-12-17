@@ -15,6 +15,8 @@ type QuizEditorialProps = {
   busy: boolean;
   available?: boolean;
   cameraReady?: boolean;
+  restoring?: boolean;
+  onRetryRestore?: () => void;
   onAnswer: (answer: number) => void;
   onBack: () => void;
   onName: (name: string) => void;
@@ -34,8 +36,8 @@ function editorialWords(text: string) {
 
 /** Presentation only: each journey retains its own CRM and AR verification. */
 export function QuizEditorial({ step, answers, unlocked, name, phone, error, busy,
-  available = true, cameraReady = true, onAnswer, onBack, onName, onPhone,
-  onSubmit, onCamera, children }: QuizEditorialProps) {
+  available = true, cameraReady = true, restoring = false, onAnswer, onBack, onName, onPhone,
+  onSubmit, onCamera, onRetryRestore, children }: QuizEditorialProps) {
   const question = questions[step];
   return (
     <main className="quiz-page light">
@@ -46,7 +48,7 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
         <span className="quiz-moment">#MyINGIDAMoment</span>
       </header>
       <div className="quiz-body">
-        {!available ? <><h1>Card Not Available</h1><p>This card is not published, or its link has expired.</p></> :
+        {restoring ? <>{error ? <><p role="alert" className="form-error">{error}</p><Button onClick={onRetryRestore}>Try Again</Button></> : <p role="status">Preparing Your Bloom…</p>}</> : !available ? <><h1>Card Not Available</h1><p>This card is not published, or its link has expired.</p></> :
           step < questions.length && question ? <>
             <div className="quiz-progress-row">
               <p className="quiz-step">Question {step + 1} of {questions.length}</p>
@@ -66,9 +68,9 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
             <h1>It’s Your Time to Bloom!</h1>
             <p className="quiz-welcome">Welcome to Addis Connect.</p>
             <p className="quiz-intro">{editorialWords('Sign Up for INGIDA Alerts and Bring Your Native Flowers to Bloom. Discover the INGIDA Sign in AR, Too.')}</p>
-            <form className="form-stack quiz-contact" onSubmit={onSubmit}>
-              <label className="field">Your Name<input required maxLength={80} autoComplete="name" value={name} onChange={e => onName(e.target.value)} /></label>
-              <label className="field">Phone Number<input required type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="+251 911 123 456" value={phone} onChange={e => onPhone(e.target.value)} /></label>
+            <form className="form-stack quiz-contact" autoComplete="on" onSubmit={onSubmit}>
+              <label className="field" htmlFor="bloom-name">Your Name<input id="bloom-name" name="name" required maxLength={80} autoComplete="name" value={name} onInput={e => onName(e.currentTarget.value)} onChange={e => onName(e.target.value)} /></label>
+              <label className="field" htmlFor="bloom-phone">Phone Number<input id="bloom-phone" name="tel" required type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="+251 911 123 456" value={phone} onInput={e => onPhone(e.currentTarget.value)} onChange={e => onPhone(e.target.value)} /></label>
               {error && <p role="alert" className="form-error">{error}</p>}
               <Button type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Sign Up & Bloom'}</Button>
             </form>

@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      bloom_return_passes: {
+        Row: {
+          answers: NonNullable<Json>
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       card_batches: {
         Row: {
           created_at: string

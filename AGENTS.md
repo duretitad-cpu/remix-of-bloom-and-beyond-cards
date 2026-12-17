@@ -31,7 +31,7 @@ use the editor.
 
 ## Application rules
 - Keep public card journeys in `/card/$id` and the private operator workspace at `/`; only accounts with the admin role in `public.user_roles` may manage batches, while published card journeys stay public.
-- Keep quiz unlocks in the database (card_unlocks via the unlock_card / has_card_unlock RPCs, no visitor accounts) and verify the unlock row before opening AR; browser storage only retains unfinished answers. Why: visitors give name+phone instead of signing up, and the table stays unreadable to them.
+- Keep quiz unlocks in the database (card_unlocks for printed batches; private bloom_return_passes after successful home CRM signup). Verify a returning visitor's opaque receipt against the matching database row before opening AR; browser storage holds only unfinished answers and receipt IDs, never contacts or completed answers. Why: visitors return without accounts while private signup data stays inaccessible.
 - Load the image tracking and Three.js viewer only after the user requests camera access; browser-only libraries must stay outside SSR imports.
 - Keep business-card proportions and print dimensions in the global design system so all previews and exports use the same physical format.
 - Render the bloom from a copied image-anchor pose outside MindAR's auto-hidden anchor; briefly fade lost poses rather than pretending to world-track after image loss.

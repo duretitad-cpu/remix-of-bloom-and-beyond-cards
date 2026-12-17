@@ -27,3 +27,5 @@
 - [x] Refine quiz with gold italic keywords, glassy navy answers, question icons, Addis Connect signup copy, and a centered final Amharic icon with one-line camera steps (32 tests passed; desktop/phone checks with signup simulated; CRM and AR unchanged).
 - [x] Simplify quiz to thinner flat buttons, supplied dining/access icons, tighter logo spacing, reference-style gold italics, shorter signup heading, larger Amharic artwork and centered Discover INGIDA note (desktop/phone checks passed with signup simulated; CRM and AR unchanged).
 - [x] Center quiz content while preserving header placement; embed supplied SVG artwork and reduce question icon size (32 tests passed; desktop/phone checks with signup simulated).
+
+- [x] Improve contact autofill, remember verified signup on both printed-link journeys, and replace Bloom Again with an icon without the slider (44 tests passed; desktop/phone checks with signup simulated; real private return pass saved and restored).

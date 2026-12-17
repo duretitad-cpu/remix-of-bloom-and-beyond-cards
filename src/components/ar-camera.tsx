@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Download, Instagram, Linkedin, Music2, Share2, X } from 'lucide-react';
+import { Box, Camera, Download, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 import logo from '@/assets/ingida-logo.svg';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
 import { downloadRecording, recordAR } from '@/components/ar-recording';
-import { BLOOM_SECONDS, spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
@@ -42,8 +42,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const [mode, setMode] = useState<'ar' | 'orbit'>('ar');
   const [orbitReplay, setOrbitReplay] = useState(0);
   const [flowerTracked, setFlowerTracked] = useState(false);
-  const scrubber = useRef<HTMLInputElement>(null);
-  const scrubbedBloom = useRef<number | null>(null);
   const flowerSceneRef = useRef<FlowerBloom | null>(null);
   const spin = useRef(0);
   const tilt = useRef(0);
@@ -143,7 +141,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           setFlowerTracked(true);
           if (foundAt === null) {
             foundAt = clock.getElapsedTime();
-            scrubbedBloom.current = null;
           }
           if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
         };
@@ -166,9 +163,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         replay.current = () => {
           if (signTracked) welcome?.show();
           else {
-            scrubbedBloom.current = tracked ? null : 0;
             foundAt = tracked ? clock.getElapsedTime() : null;
-            if (scrubber.current) scrubber.current.value = '0';
           }
         };
         setStatus('Starting camera and image tracking…');
@@ -200,11 +195,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
           flowerScene.setSpin(spin.current, tilt.current);
           const elapsed = foundAt === null ? 0 : now - foundAt;
-          const bloomElapsed = scrubbedBloom.current ?? elapsed;
-          flowerScene.update(bloomElapsed, now, current.camera);
-          if (scrubber.current && scrubbedBloom.current === null) {
-            scrubber.current.value = String(Math.min(1, bloomElapsed / BLOOM_SECONDS));
-          }
+          flowerScene.update(elapsed, now, current.camera);
           welcome?.update(now * 1000);
           current.renderer.render(current.scene, current.camera);
           capture.current?.draw();
@@ -309,10 +300,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     }
   }
   function replayBloom() { if (mode === 'orbit') setOrbitReplay(v => v + 1); else replay.current(); }
-  function scrubBloom(value: number) {
-    scrubbedBloom.current = value * BLOOM_SECONDS;
-    if (scrubber.current) scrubber.current.value = String(value);
-  }
 
   useEffect(() => {
     if (!recording) return;
@@ -412,28 +399,17 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           </div>
         )}
 
-        <div className="flex w-full max-w-sm items-center gap-3 px-2">
+        <div className="flex items-center justify-center">
           <button
             type="button"
             onClick={replayBloom}
-            disabled={!ready}
+            disabled={mode === 'ar' && !ready}
             aria-label="Bloom again"
-            className="shrink-0 rounded-full border border-white/80 bg-black/20 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md transition active:scale-95 disabled:opacity-50"
+            title="Bloom again"
+            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-50"
           >
-            Bloom again
+            <RotateCcw className="size-5" aria-hidden="true" />
           </button>
-          <input
-            ref={scrubber}
-            type="range"
-            min="0"
-            max="1"
-            step="0.001"
-            defaultValue="0"
-            aria-label="Flower bloom progress"
-            disabled={!flowerTracked || mode !== 'ar'}
-            onChange={(event) => scrubBloom(Number(event.currentTarget.value))}
-            className="camera-bloom-scrubber min-w-0 flex-1"
-          />
         </div>
 
         <div className="mt-1 flex items-center justify-center gap-3">

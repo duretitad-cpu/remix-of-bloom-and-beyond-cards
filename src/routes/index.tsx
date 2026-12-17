@@ -2,7 +2,8 @@ import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { QuizEditorial } from '@/components/quiz-editorial';
 import { questions, canUnlock, answersSchema, contactSchema, pageHead, flowers } from '@/lib/cards';
-import { captureBloomSignup } from '@/lib/crm.functions';
+import { captureBloomSignup, restoreBloomSignup } from '@/lib/crm.functions';
+import { bloomReceiptSchema } from '@/lib/bloom-signup';
 import { selectFlower } from '@/lib/flower-selection';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation } from '@tanstack/react-query';
@@ -21,6 +22,7 @@ export const Route = createFileRoute('/')({
 function OpenCardExperience() {
   const capture = useServerFn(captureBloomSignup);
   const signup = useMutation({ mutationFn: capture });
+  const restore = useServerFn(restoreBloomSignup);
   const defaultCard = flowers[0]!;
   const [answers, setAnswers] = useState<number[]>([]);
   const [step, setStep] = useState(0);
@@ -30,8 +32,33 @@ function OpenCardExperience() {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    setRestoring(true);
+    setError('');
+    let receipt: string | null = null;
+    try { receipt = localStorage.getItem('bloom:return:home'); } catch { /* Storage is optional. */ }
+    if (receipt && !bloomReceiptSchema.safeParse(receipt).success) {
+      try { localStorage.removeItem('bloom:return:home'); } catch { /* Storage is optional. */ }
+      receipt = null;
+    }
+    if (receipt) {
+      void restore({ data: { receipt, journey: 'home' } }).then(result => {
+        if (!active) return;
+        if (result) {
+          setAnswers(result.answers);
+          setStep(questions.length);
+          setUnlocked(true);
+        } else {
+          try { localStorage.removeItem('bloom:return:home'); } catch { /* Storage is optional. */ }
+        }
+        setRestoring(false);
+      }).catch(() => { if (active) setError('We could not restore your bloom. Please try again.'); });
+      return () => { active = false; };
+    }
     try {
       const saved = sessionStorage.getItem('quiz:v2:home');
       if (saved) {
@@ -44,7 +71,9 @@ function OpenCardExperience() {
     } catch {
       // Session storage can be unavailable in private browsing modes.
     }
-  }, []);
+    setRestoring(false);
+    return () => { active = false; };
+  }, [restoreAttempt]);
 
   function next(answer: number) {
     const updated = [...answers.slice(0, step), answer];
@@ -61,7 +90,8 @@ function OpenCardExperience() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const contact = contactSchema.safeParse({ name, phone });
+    const fields = new FormData(e.currentTarget as HTMLFormElement);
+    const contact = contactSchema.safeParse({ name: fields.get('name'), phone: fields.get('tel') });
     if (!contact.success) {
       setError(contact.error.issues[0]?.message ?? 'Check your details.');
       return;
@@ -72,7 +102,8 @@ function OpenCardExperience() {
     setError('');
 
     try {
-      await signup.mutateAsync({ data: { ...contact.data, answers } });
+      const result = await signup.mutateAsync({ data: { ...contact.data, answers, journey: 'home' } });
+      try { if (result.receipt) localStorage.setItem('bloom:return:home', result.receipt); } catch { /* Current visit stays unlocked. */ }
       setUnlocked(true);
     } catch {
       setError('We could not save your details. Please try again.');
@@ -89,7 +120,7 @@ function OpenCardExperience() {
 
   return (
     <QuizEditorial step={step} answers={answers} unlocked={unlocked} name={name} phone={phone}
-      error={error} busy={busy} onAnswer={next} onBack={() => setStep(Math.max(0, step - 1))}
+      error={error} busy={busy} restoring={restoring} onRetryRestore={() => setRestoreAttempt(v => v + 1)} onAnswer={next} onBack={() => setStep(Math.max(0, step - 1))}
       onName={setName} onPhone={setPhone} onSubmit={e => void submit(e)} onCamera={() => setCamera(true)}>
       {camera && (
         <ClientOnly>

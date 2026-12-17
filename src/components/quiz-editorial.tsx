@@ -3,9 +3,7 @@ import { ArrowLeft, ArrowRight, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { questions } from '@/lib/cards';
 import logo from '@/assets/ingida-logo.svg';
-import amharic from '@/assets/addis-abebochi.svg.asset.json';
-import dineIcon from '@/assets/ingida-dining-symbol.svg.asset.json';
-import accessIcon from '@/assets/ingida-access-symbol.svg.asset.json';
+import { AccessSymbol, AmharicBloom, DiningSymbol } from '@/components/quiz-artwork';
 
 type QuizEditorialProps = {
   step: number;
@@ -56,7 +54,7 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
                 {questions.map((_, i) => <span key={i} className={`progress-piece ${i <= step ? 'done' : ''}`} />)}
               </div>
             </div>
-            {(step === 0 || step === 3) && <div className="quiz-question-icon" aria-hidden="true"><img src={step === 0 ? dineIcon.url : accessIcon.url} alt="" width={40} height={40} fetchPriority="high" /></div>}
+            {(step === 0 || step === 3) && <div className="quiz-question-icon" aria-hidden="true">{step === 0 ? <DiningSymbol /> : <AccessSymbol />}</div>}
             <h1 className="quiz-title-case quiz-question-title">{editorialWords(question.title)}</h1>
             <p className="quiz-intro">A Little About You. A Bloom of Your Own.</p>
             <div className="form-stack quiz-options">
@@ -76,7 +74,7 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
             </form>
             <Button variant="ghost" className="quiz-back" disabled={busy} onClick={onBack}><ArrowLeft />Back</Button>
           </> : <div className="flower-note">
-            <h1 className="quiz-bloom-icon"><img src={amharic.url} alt="Addis Abebochi" lang="am" width={163} height={113} /></h1>
+            <h1 className="quiz-bloom-icon"><AmharicBloom /></h1>
             <ol className="quiz-instructions" aria-label="Camera Steps"><li>Open Camera</li><li>Allow Access</li><li>Scan Card</li></ol>
             {cameraReady ? <div className="quiz-camera-action"><Button className="quiz-camera-open" aria-label="Open My Camera" onClick={onCamera}><Camera /></Button><span>Open My Camera</span></div> : <p>Your card’s AR experience is being prepared.</p>}
             <aside className="quiz-poster-note"><h2>Discover INGIDA</h2><p>Try the Poster AR, Too.<br />Point the same camera at the INGIDA poster.</p></aside>

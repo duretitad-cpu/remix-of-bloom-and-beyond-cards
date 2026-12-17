@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import { Camera, Instagram, Linkedin, Music2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { questions } from '@/lib/cards';
@@ -86,7 +87,7 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
               <a href="https://www.linkedin.com/company/ingida" target="_blank" rel="noopener noreferrer" aria-label="Open INGIDA on LinkedIn" title="LinkedIn"><Linkedin aria-hidden="true" /></a>
             </nav>
           </div>}
-        <footer className="quiz-footer">Made in Addis Ababa · <a href="https://ingida.com">ingida.com</a></footer>
+        <footer className="quiz-footer"><Link to="/auth">Made in Addis Ababa</Link> · <a href="https://ingida.com">ingida.com</a></footer>
       </div>
       {children}
     </main>

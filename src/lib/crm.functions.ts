@@ -3,13 +3,10 @@ import { bloomSignupSchema } from "@/lib/bloom-signup";
 import { z } from 'zod';
 
 export const captureBloomSignup = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => bloomSignupSchema.extend({ journey: z.string().default('home') }).parse(input))
+  .inputValidator((input: unknown) => bloomSignupSchema.extend({ journey: z.union([z.literal('home'), z.uuid()]).default('home') }).parse(input))
   .handler(async ({ data }) => {
-    const { saveRewardsBloomSignup } = await import('@/lib/bloom-signup.server');
-    await saveRewardsBloomSignup(data);
-    if (data.journey !== 'home') return { saved: true as const, receipt: null };
-    const { createBloomReturnPass } = await import('@/lib/bloom-signup.server');
-    return { saved: true as const, receipt: await createBloomReturnPass(data.answers) };
+    const { saveInternalBloomSignup } = await import('@/lib/bloom-signup.server');
+    return saveInternalBloomSignup(data, data.journey);
   });
 
 export const restoreBloomSignup = createServerFn({ method: 'POST' })

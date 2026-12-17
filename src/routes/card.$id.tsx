@@ -2,7 +2,6 @@ import { createFileRoute,ClientOnly } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { lazy,Suspense,useEffect,useState,type FormEvent } from 'react';
 import { QuizEditorial } from '@/components/quiz-editorial';
-import { supabase } from '@/integrations/supabase/client';
 import { cardQuery } from '@/lib/card-queries';
 import { questions,canUnlock,answersSchema,contactSchema,pageHead,flowers } from '@/lib/cards';
 import { selectFlower } from '@/lib/flower-selection';
@@ -38,22 +37,13 @@ function CardJourney(){const {id}=Route.useParams();const {data:batch}=useSuspen
   setBusy(true);
   setError('');
   try{
-   await signup.mutateAsync({data:{...contact.data,answers,journey:id}});
+   const result=await signup.mutateAsync({data:{...contact.data,answers,journey:id}});
+   if(!result.receipt)throw new Error('Missing saved receipt');
+   setUnlocked(true);
+   try{localStorage.setItem(`bloom:return:${id}`,result.receipt);sessionStorage.removeItem(`quiz:v2:${id}`);}catch{/* Current visit stays unlocked. */}
   }catch{
-   setBusy(false);
    setError('We could not save your details. Please try again.');
-   return;
-  }
-  const {data:unlockId,error}=await supabase.rpc('unlock_card',{p_batch:id,p_name:contact.data.name,p_phone:contact.data.phone,p_answers:answers});
-  if(error||!unlockId){
-   setBusy(false);
-   setError('We could not unlock your flower. Your signup was saved; please try again.');
-   return;
-  }
-  const {data:ok}=await supabase.rpc('has_card_unlock',{p_id:unlockId,p_batch:id});
-  setBusy(false);
-  if(ok){setUnlocked(true);try{localStorage.setItem(`bloom:return:${id}`,unlockId);sessionStorage.removeItem(`quiz:v2:${id}`);}catch{/* Current visit stays unlocked. */}}
-  else setError('Your answers could not be verified. Please try again.');
+  }finally{setBusy(false);}
  }
  return <QuizEditorial step={step} answers={answers} unlocked={unlocked} name={name} phone={phone}
   error={error} busy={busy} restoring={restoring} onRetryRestore={()=>setRestoreAttempt(v=>v+1)} available={Boolean(batch)} cameraReady={Boolean(batch?.target_url)}

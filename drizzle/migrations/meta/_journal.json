@@ -15,6 +15,13 @@
       "when": 1797492637722,
       "tag": "0001_remember_bloom_signups",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797494528422,
+      "tag": "0002_internal_bloom_crm",
+      "breakpoints": true
     }
   ]
 }

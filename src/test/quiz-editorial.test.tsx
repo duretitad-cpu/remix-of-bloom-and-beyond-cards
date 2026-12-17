@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +8,10 @@ const { capture, restore } = vi.hoisted(() => ({ capture: vi.fn(), restore: vi.f
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock('@/lib/crm.functions', () => ({ captureBloomSignup: capture, restoreBloomSignup: restore }));
 
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...await importOriginal<typeof import('@tanstack/react-router')>(),
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+}));
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); vi.resetAllMocks();
   capture.mockResolvedValue({ saved: true, receipt: '31797ba6-7e6a-4a33-a732-0f158a9b010b' });

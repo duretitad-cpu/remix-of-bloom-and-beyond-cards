@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
-- Keep public card journeys in `/card/$id` and the private operator workspace at `/`; only accounts with the admin role in `public.user_roles` may manage batches, while published card journeys stay public.
+- Keep the printed quiz at `/` and public journeys in `/card/$id`; keep the private CRM at `/crm`, restricted to the confirmed owner and an admin role in `public.user_roles`, so printed links never change.
 - Keep quiz unlocks in the database (card_unlocks for printed batches; private bloom_return_passes after successful home CRM signup). Verify a returning visitor's opaque receipt against the matching database row before opening AR; browser storage holds only unfinished answers and receipt IDs, never contacts or completed answers. Why: visitors return without accounts while private signup data stays inaccessible.
 - Load the image tracking and Three.js viewer only after the user requests camera access; browser-only libraries must stay outside SSR imports.
 - Keep business-card proportions and print dimensions in the global design system so all previews and exports use the same physical format.
@@ -44,4 +44,4 @@ use the editor.
 
 - Keep the supplied flower geometry helpers in flower-bloom.js with a typed host contract in flower-bloom.d.ts; use the shared factory for both AR and orbit to preserve the attachments without duplicating scenes.
 - Keep answer-to-flower selection in flower-selection.ts and version unfinished quiz storage when question meanings change; this avoids interpreting old flower quiz answers as spending preferences.
-- Send Bloom CRM capture through the Rewards project's insert-only submit_bloom_signup RPC from a server-only helper using its publishable key, never its admin client or the website webhook; this keeps private CRM rows inaccessible to card visitors.
+- Capture Bloom signups with this app’s insert-only submit_internal_bloom RPC and issue matching return access in the same transaction; restore only answers through the opaque-receipt RPC, avoiding external CRM and privileged hosting credentials.

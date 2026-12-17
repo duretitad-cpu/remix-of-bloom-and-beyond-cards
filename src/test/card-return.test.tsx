@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,10 +14,14 @@ vi.mock('@tanstack/react-query', async importOriginal => ({
 }));
 const batch = '916b6d32-5d56-48b5-842a-56e4a2aa0195';
 const receipt = '31797ba6-7e6a-4a33-a732-0f158a9b010b';
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...await importOriginal<typeof import('@tanstack/react-router')>(),
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+}));
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); vi.resetAllMocks();
   vi.spyOn(Route, 'useParams').mockReturnValue({ id: batch });
-  capture.mockResolvedValue({ saved: true, receipt: null });
+  capture.mockResolvedValue({ saved: true, receipt });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 function openCard() {
@@ -33,9 +38,10 @@ describe('Printed card return journey', () => {
     expect(restore).toHaveBeenCalledWith({ data: { receipt, journey: batch } });
     expect(capture).not.toHaveBeenCalled();
   });
-  it.each([true, false])('remembers a card only when unlock verification is %s', async verified => {
+  it.each([true, false])('remembers a card only when internal signup succeeds: %s', async verified => {
     sessionStorage.setItem(`quiz:v2:${batch}`, '[0,1,2,0]');
-    rpc.mockResolvedValueOnce({ data: receipt, error: null }).mockResolvedValueOnce({ data: verified, error: null });
+    if (verified) capture.mockResolvedValue({ saved: true, receipt });
+    else capture.mockRejectedValue(new Error('Save failed'));
     openCard();
     fireEvent.change(screen.getByLabelText('Your Name'), { target: { value: 'Card Test' } });
     fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '+251 911 123 456' } });
@@ -44,7 +50,7 @@ describe('Printed card return journey', () => {
       expect(await screen.findByRole('button', { name: 'Open My Camera' })).toBeInTheDocument();
       expect(localStorage.getItem(`bloom:return:${batch}`)).toBe(receipt);
     } else {
-      expect(await screen.findByRole('alert')).toHaveTextContent('could not be verified');
+      expect(await screen.findByRole('alert')).toHaveTextContent('could not save');
       expect(localStorage.getItem(`bloom:return:${batch}`)).toBeNull();
       expect(screen.queryByRole('button', { name: 'Open My Camera' })).not.toBeInTheDocument();
     }

@@ -1,6 +1,10 @@
 # Flower card Web AR
 
-- [ ] Restore signup at bloom.ingida.com: confirmed its separate Vercel deployment lacks return-pass server settings; connect the existing printed URL to the working Lovable-hosted app (waiting for domain connection).
+- [x] Store Bloom signups internally in one transaction with return access; real signup and reload passed, test contact removed.
+- [x] Add footer-linked private owner CRM matching the Rewards table format; public signup disabled, unsigned access denied, owner UI/notes/export checked with a simulated session.
+- [ ] Activate home@ingida.com owner login without email confirmation (requires secure owner account creation).
+
+- [ ] Verify updated signup at bloom.ingida.com after its Vercel deployment receives this code; internal signup now avoids privileged server settings (waiting for deployment).
 
 - [x] CRM only: connect both card quizzes to the Rewards submit_bloom_signup function; preserve printed links, flowers, camera and presentation (26 tests passed; real browser test signup saved and unlocked).
 

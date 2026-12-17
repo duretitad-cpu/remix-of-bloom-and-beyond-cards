@@ -1,37 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBloomReturnPass, readBloomReturnPass } from '@/lib/bloom-signup.server';
-
-const { from, query } = vi.hoisted(() => {
-  const query = { insert: vi.fn(), select: vi.fn(), eq: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
-  return { from: vi.fn(), query };
-});
-vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { from } }));
-beforeEach(() => {
-  vi.resetAllMocks(); from.mockReturnValue(query);
-  query.insert.mockReturnValue(query); query.select.mockReturnValue(query); query.eq.mockReturnValue(query);
-});
-describe('Verified Bloom return passes', () => {
-  it('stores only valid quiz answers in a private return pass', async () => {
-    query.single.mockResolvedValue({ data: { id: 'receipt' }, error: null });
-    expect(await createBloomReturnPass([0, 1, 2, 0])).toBe('receipt');
-    expect(query.insert).toHaveBeenCalledWith({ answers: [0, 1, 2, 0] });
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readBloomReturnPass } from '@/lib/bloom-signup.server';
+afterEach(() => vi.unstubAllGlobals());
+describe('Verified internal return passes', () => {
+  it.each(['home', '916b6d32-5d56-48b5-842a-56e4a2aa0195'])('restores only matching answers for %s without privileged server credentials', async journey => {
+    const fetcher = vi.fn().mockResolvedValue(new Response('[0,1,2,0]'));
+    vi.stubGlobal('fetch', fetcher);
+    expect(await readBloomReturnPass('receipt', journey)).toEqual({ answers: [0, 1, 2, 0] });
+    const [url, options] = fetcher.mock.calls[0]!;
+    expect(url).toContain('/rpc/restore_internal_bloom');
+    expect(JSON.parse(options.body)).toEqual({ p_receipt: 'receipt', p_journey: journey });
   });
-  it('restores home answers only from the matching database receipt', async () => {
-    query.maybeSingle.mockResolvedValue({ data: { answers: [0, 1, 2, 0] }, error: null });
-    expect(await readBloomReturnPass('receipt', 'home')).toEqual({ answers: [0, 1, 2, 0] });
-    expect(from).toHaveBeenCalledWith('bloom_return_passes');
-    expect(query.eq).toHaveBeenCalledWith('id', 'receipt');
-  });
-  it('verifies both the saved unlock and printed-card batch for card returns', async () => {
-    query.maybeSingle.mockResolvedValue({ data: { answers: [0, 1, 2, 0] }, error: null });
-    await readBloomReturnPass('unlock', 'batch');
-    expect(from).toHaveBeenCalledWith('card_unlocks');
-    expect(query.eq.mock.calls).toEqual([['id', 'unlock'], ['batch_id', 'batch']]);
-  });
-  it('rejects a missing or invalid unlock instead of bypassing signup', async () => {
-    query.maybeSingle.mockResolvedValue({ data: null, error: null });
+  it.each(['null', '[0]'])('rejects missing or invalid receipt data %s', async response => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(response)));
     expect(await readBloomReturnPass('missing', 'home')).toBeNull();
-    query.maybeSingle.mockResolvedValue({ data: { answers: [0] }, error: null });
-    expect(await readBloomReturnPass('invalid', 'home')).toBeNull();
   });
 });

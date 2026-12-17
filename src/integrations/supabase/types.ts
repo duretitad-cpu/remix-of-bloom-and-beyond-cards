@@ -33,6 +33,52 @@ export type Database = {
         }
         Relationships: []
       }
+      bloom_signups: {
+        Row: {
+          answer_details: NonNullable<Json>
+          answers: NonNullable<Json>
+          contact_type: string
+          created_at: string
+          email: string
+          flower: string
+          id: string
+          journey: string
+          name: string
+          notes: string
+          phone: string
+          receipt_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_details: NonNullable<Json>
+          answers: NonNullable<Json>
+          contact_type?: string
+          created_at?: string
+          email?: string
+          flower: string
+          id?: string
+          journey: string
+          name: string
+          notes?: string
+          phone: string
+          receipt_id: string
+        }
+        Update: {
+          answer_details?: NonNullable<Json>
+          answers?: NonNullable<Json>
+          contact_type?: string
+          created_at?: string
+          email?: string
+          flower?: string
+          id?: string
+          journey?: string
+          name?: string
+          notes?: string
+          phone?: string
+          receipt_id?: string
+        }
+        Relationships: []
+      }
       card_batches: {
         Row: {
           created_at: string
@@ -179,6 +225,21 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      restore_internal_bloom: {
+        Args: { p_journey: string; p_receipt: string }
+        Returns: Json
+      }
+      submit_internal_bloom: {
+        Args: {
+          p_answers: Json
+          p_details: Json
+          p_flower: string
+          p_journey: string
+          p_name: string
+          p_phone: string
+        }
+        Returns: string
       }
       unlock_card: {
         Args: {

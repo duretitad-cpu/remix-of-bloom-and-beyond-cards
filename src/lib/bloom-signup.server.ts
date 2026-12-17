@@ -1,40 +1,37 @@
-import { bloomSignupPayload } from '@/lib/bloom-signup';
+import { bloomReceiptSchema, bloomSignupPayload } from '@/lib/bloom-signup';
 import { answersSchema } from '@/lib/cards';
 
-// Rewards project publishable configuration, not an admin credential.
-const rewardsUrl = 'https://c--f74b00c8-2d1e-4eee-adda-e5346283e8b7-prod.lovable.cloud';
-const rewardsPublishableKey = 'sb_publishable_1vN0FLJwfRhALDY7PZbIGA_mMJNrDxJ';
+// This app's publishable configuration; no privileged deployment credentials required.
+const cloudUrl = 'https://c--9d404d4f-8b2b-459a-a051-29fe7d7b4cf9-prod.lovable.cloud';
+const publishableKey = 'sb_publishable_WBKEPrsbeTHB56sdsXewqQ_Ju0lIKnq';
 
-export async function saveRewardsBloomSignup(input: unknown) {
-  const payload = bloomSignupPayload(input);
-  const response = await fetch(`${rewardsUrl}/rest/v1/rpc/submit_bloom_signup`, {
+async function callPublicRpc(name: string, payload: unknown) {
+  const response = await fetch(`${cloudUrl}/rest/v1/rpc/${name}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', apikey: rewardsPublishableKey },
+    headers: { 'content-type': 'application/json', apikey: publishableKey },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok || await response.json() !== true) {
-    console.error('Rewards Bloom signup failed', response.status);
-    throw new Error('Your signup could not be saved. Please try again.');
+  if (!response.ok) {
+    console.error('Internal Bloom request failed', name, response.status);
+    throw new Error('Your bloom could not be saved or restored. Please try again.');
   }
-  return { saved: true as const };
+  return response.json();
 }
 
-export async function createBloomReturnPass(answers: number[]) {
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data, error } = await supabaseAdmin.from('bloom_return_passes')
-    .insert({ answers: answersSchema.parse(answers) }).select('id').single();
-  if (error || !data) throw new Error('Your signup was saved, but your return pass could not be prepared. Please try again.');
-  return data.id;
+export async function saveInternalBloomSignup(input: unknown, journey: string) {
+  const payload = bloomSignupPayload(input);
+  const receipt = await callPublicRpc('submit_internal_bloom', {
+    p_name: payload._name, p_phone: payload._phone, p_flower: payload._flower,
+    p_answers: answersSchema.parse((input as { answers: unknown }).answers),
+    p_details: payload._answers, p_journey: journey,
+  });
+  return { saved: true as const, receipt: bloomReceiptSchema.parse(receipt) };
 }
 
-// The opaque receipt is the caller's capability. Never return contact details or list passes.
+// A receipt grants access only to its own answers, never to contacts or a list of passes.
 export async function readBloomReturnPass(receipt: string, journey: string) {
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const result = journey === 'home'
-    ? await supabaseAdmin.from('bloom_return_passes').select('answers').eq('id', receipt).maybeSingle()
-    : await supabaseAdmin.from('card_unlocks').select('answers').eq('id', receipt).eq('batch_id', journey).maybeSingle();
-  if (result.error) throw new Error('Your bloom could not be restored. Please try again.');
-  const answers = answersSchema.safeParse(result.data?.answers);
+  const result = await callPublicRpc('restore_internal_bloom', { p_receipt: receipt, p_journey: journey });
+  const answers = answersSchema.safeParse(result);
   return answers.success ? { answers: answers.data } : null;
 }

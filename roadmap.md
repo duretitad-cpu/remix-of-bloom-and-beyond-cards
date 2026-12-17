@@ -22,3 +22,5 @@
 - [ ] Integrate all six supplied blooms with answer-based selection in AR and orbit
 - [ ] Check quiz flow, six flower scenes and existing unlock compatibility
 - [x] Restore the supplied reference flower lighting, entrance, contact shadow and transparent navy captions without changing AR controls (all six flowers browser-rendered; 26 tests passed)
+
+- [x] Refresh both quiz presentations with editorial typography, Amharic artwork, automatic answer advance, and shorter contact/camera guidance; preserve CRM and AR (32 tests passed; desktop/mobile browser checks; signup simulated).

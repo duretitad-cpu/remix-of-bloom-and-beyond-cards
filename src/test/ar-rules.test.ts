@@ -1,24 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { BLOOM_FOOTPRINT, coverRect, MAX_RECORDING_MS, recordingMime, trackingOpacity } from '@/lib/ar-rules';
-describe('Square card AR', () => {
-  it('records a centered square without stretching camera footage', () => {
-    expect(coverRect(720, 1280, 1080)).toEqual({ x: 0, y: -420, width: 1080, height: 1920 });
-    expect(coverRect(1280, 720, 1080)).toEqual({ x: -420, y: 0, width: 1920, height: 1080 });
-  });
-  it('briefly holds then fades a lost pose', () => {
+import { BLOOM_FOOTPRINT, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+describe('Card AR tracking', () => {
+  it('holds a bloom through brief interruptions before fading a sustained loss', () => {
     expect(trackingOpacity(null, 10)).toBe(1);
-    expect(trackingOpacity(10, 10.1)).toBe(1);
-    expect(trackingOpacity(10, 10.26)).toBeCloseTo(0.5);
-    expect(trackingOpacity(10, 10.5)).toBe(0);
+    expect(trackingOpacity(10, 10.8)).toBe(1);
+    expect(trackingOpacity(10, 11.1)).toBeCloseTo(0.5);
+    expect(trackingOpacity(10, 11.4)).toBe(0);
   });
-  it('prefers MP4 and falls back to supported WebM', () => {
-    expect(recordingMime(m => m === 'video/mp4')).toBe('video/mp4');
-    expect(recordingMime(m => m === 'video/webm')).toBe('video/webm');
-    expect(recordingMime(() => false)).toBeUndefined();
+  it('acquires promptly and tolerates more detector misses for both printed targets', () => {
+    expect(TRACKING_OPTIONS.maxTrack).toBe(2);
+    expect(TRACKING_OPTIONS.warmupTolerance).toBeLessThanOrEqual(2);
+    expect(TRACKING_OPTIONS.missTolerance).toBeGreaterThanOrEqual(45);
   });
-  it('fits inside the card and caps clips at one minute', () => {
+  it('keeps the bloom footprint inside the card', () => {
     expect(BLOOM_FOOTPRINT).toBeLessThan(1);
-    expect(MAX_RECORDING_MS).toBe(60_000);
   });
 });
 import { bloomProgress, spinFromDrag } from '@/lib/ar-rules';

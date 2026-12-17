@@ -247,9 +247,9 @@
 .camera-fullscreen .camera-host video { object-fit: cover !important; }
 .camera-fullscreen .camera-host canvas { display: block; }
 .camera-flower-caption { width: min(86%, 380px); padding: 10px 16px; background: transparent; color: var(--navy); font: 400 clamp(16px, 4vw, 20px)/1.35 Georgia, "Noto Serif Ethiopic", serif; text-align: center; }
-.camera-flower-logo { display: block; width: min(150px, 42vw); height: auto; margin: 0 auto 6px; }
 .camera-flower-caption h1 { margin: 0; font: inherit; }
 .camera-flower-caption i { display: block; margin-top: 2px; font-size: .85em; }
+.camera-share-message { max-width: 320px; margin: -4px 0 0; color: var(--navy-foreground); font-size: 12px; line-height: 1.4; text-align: center; }
 .camera-bloom-scrubber { height: 20px; appearance: none; background: transparent; cursor: pointer; touch-action: pan-x; }
 .camera-bloom-scrubber:disabled { cursor: default; opacity: .55; }
 .camera-bloom-scrubber::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: rgb(255 255 255 / 55%); }
@@ -262,14 +262,8 @@
 .camera-fullscreen .camera-mode button[aria-pressed="false"] { color: #fff; }
 .camera-fullscreen .camera-bottom-overlay { z-index: 30; padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); }
 .camera-fullscreen .camera-hint { max-width: min(100%, 32rem); color: #fff; opacity: .9; }
-.camera-fullscreen .camera-recording-label { top: calc(env(safe-area-inset-top) + 72px); }
 .camera-controls { display: flex; gap: 28px; align-items: center; }
 .camera-control { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 11px; }
-.camera-record { width: 70px; height: 70px; border-radius: 50%; border: 3px solid var(--navy-foreground); background: transparent; display: grid; place-items: center; }
-.camera-record:disabled { opacity: .4; }
-.camera-record-dot { width: 52px; height: 52px; border-radius: 50%; background: var(--navy-foreground); }
-.camera-record[data-recording=true] .camera-record-dot { width: 26px; height: 26px; border-radius: 6px; background: var(--gold); }
-.camera-recording-label { position: absolute; z-index: 3; top: 14px; left: 14px; background: var(--navy); border-radius: 20px; padding: 6px 12px; font-size: 12px; color: var(--gold); }
 .camera-hint { font-size: 11px; opacity: .65; margin: 0; text-align: center; }
 
 @media (max-width: 1100px) {

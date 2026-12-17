@@ -36,7 +36,7 @@ use the editor.
 - Keep business-card proportions and print dimensions in the global design system so all previews and exports use the same physical format.
 - Render the bloom from a copied image-anchor pose outside MindAR's auto-hidden anchor; briefly fade lost poses rather than pretending to world-track after image loss.
 - Fit flower bases and petal footprints inside the card independently of stem height, so tall hero blooms create parallax without sideways spill.
-- Record AR by compositing the tracker-sized video crop with the WebGL canvas immediately after rendering; keep capture local and offer native file sharing with download fallback.
+- Share the selected flower as a preloaded transparent PNG sticker, not an AR video; use native file sharing for Instagram Stories/Snapchat with direct download fallback, and avoid async preparation during the tap so iOS retains user activation.
 
 - AR pose is damped (slerp/lerp, dead-zone for small jitter) in the render loop for a fixed-base feel; raw MindAR poses tilt visibly.
 - Combine compiled card/poster descriptors at camera startup with stable anchor indices (card 0, poster 1); keep the welcome scene inside the existing quiz-unlocked viewer, not a public bypass route.

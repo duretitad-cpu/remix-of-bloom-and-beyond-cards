@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Download, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
+import { Box, Camera, Download, Ghost, Instagram, Linkedin, Music2, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
-import logo from '@/assets/ingida-logo.svg';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
-import { downloadRecording, recordAR } from '@/components/ar-recording';
+import { downloadFlowerSticker, loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
 import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
@@ -31,14 +30,12 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const host = useRef<HTMLDivElement>(null);
   const replay = useRef<() => void>(() => {});
   const viewerRef = useRef<MindViewer | null>(null);
-  const capture = useRef<ReturnType<typeof recordAR> | null>(null);
   const [status, setStatus] = useState('Preparing your 3D flowers…');
   const [ready, setReady] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [clip, setClip] = useState<File | null>(null);
   const [message, setMessage] = useState('');
-  const [canRecord, setCanRecord] = useState(false);
+  const [sticker, setSticker] = useState<File | null>(null);
+  const [stickerStatus, setStickerStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [stickerAttempt, setStickerAttempt] = useState(0);
   const [mode, setMode] = useState<'ar' | 'orbit'>('ar');
   const [orbitReplay, setOrbitReplay] = useState(0);
   const [flowerTracked, setFlowerTracked] = useState(false);
@@ -51,7 +48,23 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
-    setCanRecord(typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function');
+    const abort = new AbortController();
+    setSticker(null);
+    setStickerStatus('loading');
+    loadFlowerSticker(flower, abort.signal).then(file => {
+      if (abort.signal.aborted) return;
+      setSticker(file);
+      setStickerStatus('ready');
+    }).catch((error: unknown) => {
+      if (abort.signal.aborted) return;
+      console.error('Flower sticker loading failed', error);
+      setStickerStatus('error');
+      setMessage('Your flower sticker could not load. Tap a share button to retry.');
+    });
+    return () => abort.abort();
+  }, [flower, stickerAttempt]);
+
+  useEffect(() => {
     let alive = true;
     let viewer: MindViewer | undefined;
     let bloom: FlowerBloom | undefined;
@@ -113,12 +126,12 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           };
           signAnchor.onTargetLost = () => {
             signTracked = false; welcome.hide();
-            setStatus('Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.');
+            setStatus('Point at your card or the INGIDA welcome sign. Keep the artwork in view.');
           };
         }
         const trackingPrompt = hasCombinedTargets && welcome
-          ? 'Point at your card or the INGIDA welcome sign. Move slowly and avoid glare.'
-          : 'Point at your card artwork. Move slowly and avoid glare.';
+          ? 'Point at your card or the INGIDA welcome sign. Keep the artwork in view.'
+          : 'Point at your card artwork. Keep the artwork in view.';
         // MindAR clears its anchor matrix on loss. A separate pose permits a short, honest fade.
         const pose = new THREE.Group();
         pose.matrixAutoUpdate = false;
@@ -198,7 +211,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           flowerScene.update(elapsed, now, current.camera);
           welcome?.update(now * 1000);
           current.renderer.render(current.scene, current.camera);
-          capture.current?.draw();
           if (alive && !firstFrameRendered) { firstFrameRendered = true; setReady(true); }
         });
       } catch (error) {
@@ -213,8 +225,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       abort.abort();
       if (combinedUrl && combinedUrl !== target) URL.revokeObjectURL(combinedUrl);
       observer?.disconnect();
-      capture.current?.dispose();
-      capture.current = null;
       viewerRef.current = null;
       flowerSceneRef.current = null;
       pointers.current.clear();
@@ -301,75 +311,34 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   }
   function replayBloom() { if (mode === 'orbit') setOrbitReplay(v => v + 1); else replay.current(); }
 
-  useEffect(() => {
-    if (!recording) return;
-    const timer = window.setInterval(() => setSeconds(value => value + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [recording]);
-
-  function recordFlower(onComplete: (file: File) => void) {
-    if (!canRecord || mode !== 'ar') {
-      setMessage('Recording is unavailable in this browser.');
-      return;
+  function availableSticker() {
+    if (sticker) return sticker;
+    if (stickerStatus === 'error') {
+      setStickerAttempt(value => value + 1);
+      setMessage('Retrying your flower sticker. Tap again in a moment.');
+    } else {
+      setMessage('Preparing your flower sticker. Tap again in a moment.');
     }
-    const video = host.current?.querySelector('video');
-    const viewer = viewerRef.current;
-    if (!video?.videoWidth || !viewer) {
-      setMessage('The camera is still starting. Please try again in a moment.');
-      return;
-    }
-    setMessage('');
-    setSeconds(0);
-    setClip(null);
-    setRecording(true);
-    replayBloom();
-    try {
-      let activeCapture: ReturnType<typeof recordAR> | null = null;
-      activeCapture = recordAR(video, viewer.renderer.domElement, file => {
-        if (capture.current === activeCapture) capture.current = null;
-        setClip(file);
-        setRecording(false);
-        onComplete(file);
-      }, () => {
-        if (capture.current === activeCapture) capture.current = null;
-        setRecording(false);
-        setMessage('Recording failed. Please try again.');
-      });
-      capture.current = activeCapture;
-      window.setTimeout(() => activeCapture?.stop(), 4500);
-    } catch {
-      setRecording(false);
-      setMessage('This browser cannot record AR. Try Safari on iPhone or Chrome on Android.');
-    }
+    return null;
   }
 
-  async function exportClip(file: File) {
-    try {
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: 'INGIDA in Bloom',
-          text: 'Watch my flower card bloom in augmented reality!',
-        });
-        return;
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
-      downloadRecording(file);
-      setMessage('Sharing is unavailable here. Your clip was downloaded instead.');
-      return;
-    }
-    downloadRecording(file);
-    setMessage('Clip downloaded. Share it from your files.');
+  function handleDownloadSticker() {
+    const file = availableSticker();
+    if (!file) return;
+    downloadFlowerSticker(file);
+    setMessage('Flower sticker downloaded.');
   }
 
-  function handleShareMyFlower() {
-    if (recording) return;
-    if (clip) {
-      void exportClip(clip);
-      return;
-    }
-    recordFlower(() => setMessage('Video ready. Tap Share again to choose Instagram or another app.'));
+  function handleShareSticker(destination: 'instagram' | 'snapchat') {
+    const file = availableSticker();
+    if (!file) return;
+    const label = destination === 'instagram' ? 'Instagram Stories' : 'Snapchat';
+    setMessage(`Choose ${label} in your share sheet.`);
+    void shareFlowerSticker(file).then(result => {
+      if (result === 'cancelled') setMessage('');
+      else if (result === 'downloaded') setMessage(`Sticker downloaded. Add it to ${label}.`);
+      else setMessage('Flower sticker shared.');
+    });
   }
 
   return (
@@ -379,38 +348,23 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       </div>
       <div className="camera-mode" role="group" aria-label="View mode" data-camera-overlay>
         <button type="button" aria-pressed={mode === 'ar'} onClick={() => setMode('ar')}><Camera />AR Camera</button>
-        <button type="button" aria-pressed={mode === 'orbit'} disabled={recording} onClick={() => setMode('orbit')}><Box />3D Orbit</button>
+        <button type="button" aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')}><Box />3D Orbit</button>
       </div>
       <div className="camera-window" data-testid="ar-camera-view" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div ref={host} className="camera-host" />
         {mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}
-        {recording && <span className="camera-recording-label">● REC · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>}
       </div>
       <p className="sr-only" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
       <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pb-8 pointer-events-auto" data-camera-overlay>
-        {message && <p className="sr-only" role="status">{message}</p>}
+        {message && <p className="camera-share-message" role="status">{message}</p>}
         {flowerTracked && mode === 'ar' && (
           <div className="camera-flower-caption" aria-live="polite">
-            <img src={logo} alt="INGIDA" className="camera-flower-logo" />
             <h1>
               {flowerCaptions[flower].name} · <span lang="am">{flowerCaptions[flower].amharic}</span>
             </h1>
             <i>{flowerCaptions[flower].botanical}</i>
           </div>
         )}
-
-        <div className="flex items-center justify-center">
-          <button
-            type="button"
-            onClick={replayBloom}
-            disabled={mode === 'ar' && !ready}
-            aria-label="Bloom again"
-            title="Bloom again"
-            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-50"
-          >
-            <RotateCcw className="size-5" aria-hidden="true" />
-          </button>
-        </div>
 
         <div className="mt-1 flex items-center justify-center gap-3">
           <a
@@ -443,9 +397,19 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           >
             <Linkedin className="size-5" />
           </a>
+          <button
+            type="button"
+            onClick={replayBloom}
+            disabled={mode === 'ar' && !ready}
+            aria-label="Bloom again"
+            title="Bloom again"
+            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-50"
+          >
+            <RotateCcw className="size-5" aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="flex w-full max-w-sm gap-2 px-2">
+        <div className="grid w-full max-w-md grid-cols-2 gap-2 px-2">
           <a
             href="/Dureti_T._Edema.vcf"
             download="Dureti_T._Edema.vcf"
@@ -457,13 +421,33 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           </a>
           <button
             type="button"
-            onClick={handleShareMyFlower}
-            aria-label={recording ? 'Recording flower video' : clip ? 'Share flower video' : 'Record flower video to share'}
-            disabled={!ready || !canRecord || recording || mode !== 'ar' || (!clip && !flowerTracked)}
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-75"
+            onClick={() => handleShareSticker('instagram')}
+            aria-label="Share flower sticker to Instagram Stories"
+            aria-busy={stickerStatus === 'loading'}
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
           >
-            <Share2 className="size-4 shrink-0" />
-            <span>{recording ? 'RECORDING…' : clip ? 'SHARE VIDEO' : 'SHARE MY FLOWER'}</span>
+            <Instagram className="size-4 shrink-0" />
+            <span>IG STORIES</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleShareSticker('snapchat')}
+            aria-label="Share flower sticker to Snapchat"
+            aria-busy={stickerStatus === 'loading'}
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
+          >
+            <Ghost className="size-4 shrink-0" />
+            <span>SNAPCHAT</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadSticker}
+            aria-label="Download flower sticker"
+            aria-busy={stickerStatus === 'loading'}
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
+          >
+            <Download className="size-4 shrink-0" />
+            <span>DOWNLOAD STICKER</span>
           </button>
         </div>
       </div>

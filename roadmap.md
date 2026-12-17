@@ -36,3 +36,6 @@
 - [x] Center quiz content while preserving header placement; embed supplied SVG artwork and reduce question icon size (32 tests passed; desktop/phone checks with signup simulated).
 
 - [x] Improve contact autofill, remember verified signup on both printed-link journeys, and replace Bloom Again with an icon without the slider (44 tests passed; desktop/phone checks with signup simulated; real private return pass saved and restored).
+- [x] Replace AR video recording with six transparent flower PNG stickers for Instagram Stories, Snapchat and direct download (60 tests passed; desktop/phone camera checks verified all three PNG deliveries with a simulated returning visitor).
+- [x] Remove the AR caption logo and move replay immediately after LinkedIn (desktop/phone camera checks passed).
+- [x] Increase tracking tolerance for lighting, viewing angles and brief detection interruptions; physical-card verification remains a phone check.

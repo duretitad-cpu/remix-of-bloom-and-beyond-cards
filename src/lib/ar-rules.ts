@@ -1,20 +1,18 @@
 export const TRACKING_OPTIONS = {
-  maxTrack: 1, warmupTolerance: 5, missTolerance: 20,
-  filterMinCF: 0.0001, filterBeta: 0.001,
+  // Acquire quickly, tolerate brief lighting/angle dropouts, and allow card + poster together.
+  maxTrack: 2, warmupTolerance: 2, missTolerance: 45,
+  filterMinCF: 0.0005, filterBeta: 0.005,
   uiLoading: 'no', uiScanning: 'no', uiError: 'no',
 };
-export const MAX_RECORDING_MS = 60_000;
 export const BLOOM_FOOTPRINT = 0.88;
-export function coverRect(width: number, height: number, size: number) {
-  const scale = size / Math.min(width, height);
-  return { x: (size - width * scale) / 2, y: (size - height * scale) / 2, width: width * scale, height: height * scale };
-}
 export function trackingOpacity(lostAt: number | null, now: number) {
   if (lostAt === null) return 1;
-  return Math.max(0, 1 - Math.max(0, now - lostAt - 0.12) / 0.28);
-}
-export function recordingMime(supported: (mime: string) => boolean) {
-  return ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(supported);
+  // Hold through short detector gaps; fade only after a sustained target loss.
+  const lostFor = now - lostAt;
+  const precision = 1e-9;
+  if (lostFor <= 0.8 + precision) return 1;
+  if (lostFor >= 1.4 - precision) return 0;
+  return 1 - (lostFor - 0.8) / 0.6;
 }
 export const BLOOM_SECONDS = 8;
 /** Bud (0) to open bloom (1) over BLOOM_SECONDS after the card locks. */

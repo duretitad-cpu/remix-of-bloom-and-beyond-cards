@@ -5,7 +5,7 @@
 - [x] Replace account login with server-verified four-digit PIN and encrypted session; actual PIN access, reload, CSV export, incorrect-PIN rejection and sign-out passed; 51 tests passed.
 - [x] Replace the sign-in placeholder mark with the supplied INGIDA logo.
 
-- [ ] Verify updated signup at bloom.ingida.com after its Vercel deployment receives this code; internal signup now avoids privileged server settings (waiting for deployment).
+- [ ] Restore CRM login and verify signup at bloom.ingida.com: its Vercel sign-in response reports missing CRM configuration; the same PIN succeeds on Preview and the published Lovable site (waiting for hosting choice or Vercel settings).
 
 - [x] CRM only: connect both card quizzes to the Rewards submit_bloom_signup function; preserve printed links, flowers, camera and presentation (26 tests passed; real browser test signup saved and unlocked).
 

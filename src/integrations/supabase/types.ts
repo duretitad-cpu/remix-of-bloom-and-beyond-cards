@@ -258,6 +258,10 @@ export type Database = {
         Args: { p_page: number; p_search: string; p_token: string }
         Returns: Json
       }
+      crm_delete_contact: {
+        Args: { p_id: string; p_token: string }
+        Returns: boolean
+      }
       crm_save_notes: {
         Args: { p_id: string; p_notes: string; p_token: string }
         Returns: boolean

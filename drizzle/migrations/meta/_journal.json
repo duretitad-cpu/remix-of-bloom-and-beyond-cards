@@ -36,6 +36,13 @@
       "when": 1797504482196,
       "tag": "0004_crm_pin_tables_private",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797506770579,
+      "tag": "0005_crm_delete_contacts",
+      "breakpoints": true
     }
   ]
 }

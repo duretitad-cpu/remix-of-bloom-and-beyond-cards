@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
-import { saveCrmNotes, signOutCrm } from '@/lib/crm-client';
+import { deleteCrmContact, saveCrmNotes, signOutCrm } from '@/lib/crm-client';
 import { crmQuery, crmCsv, fetchCrmPage, type BloomContact } from '@/lib/bloom-crm';
 import { pageHead } from '@/lib/cards';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,15 @@ function CrmPage() {
       await saveCrmNotes(selected.id, notes);
     },
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['bloom-crm'] }); setSelected(null); setMessage('Contact saved.'); },
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteCrmContact(id),
+    onMutate: () => setMessage(''),
+    onSuccess: async (_, deletedId) => {
+      if (selected?.id === deletedId) setSelected(null);
+      await queryClient.invalidateQueries({ queryKey: ['bloom-crm'] });
+      setMessage('Contact deleted.');
+    },
   });
   async function signOut() {
     await queryClient.cancelQueries(); queryClient.clear(); await signOutCrm();
@@ -57,9 +66,9 @@ function CrmPage() {
           <Button type="button" variant="outline" disabled={exportFile.isPending} onClick={() => exportFile.mutate()}>{exportFile.isPending ? 'Exporting…' : 'Export CSV'}</Button>
         </form></div>
       {message && <p role="status" className="mt-4 text-sm">{message}</p>}
-      {(update.isError || exportFile.isError) && <p role="alert">{update.error?.message ?? exportFile.error?.message}</p>}
+      {(update.isError || remove.isError || exportFile.isError) && <p role="alert">{update.error?.message ?? remove.error?.message ?? exportFile.error?.message}</p>}
       <div className="mt-6 overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm"><thead className="border-b border-border text-xs uppercase text-muted-foreground"><tr>{['Date', 'Name', 'Phone', 'Email', 'Type', 'Signed up from', 'Details', 'Notes', 'Actions'].map(label => <th className="py-3 pr-4" key={label}>{label}</th>)}</tr></thead><tbody>
-        {data.rows.map(row => <tr key={row.id} className="border-b border-border align-top"><td className="py-4 pr-4">{new Date(row.created_at).toLocaleDateString()}</td><td className="py-4 pr-4">{row.name}</td><td className="py-4 pr-4">{row.phone}</td><td className="py-4 pr-4">{row.email || '—'}</td><td className="py-4 pr-4">User</td><td className="py-4 pr-4">Bloom</td><td className="py-4 pr-4">{row.flower}<br /><button className="mt-1 underline" onClick={() => { setSelected(row); setNotes(row.notes); }}>View answers</button></td><td className="py-4 pr-4">{row.notes || '—'}</td><td className="py-4"><Button variant="ghost" size="sm" onClick={() => { setSelected(row); setNotes(row.notes); }}>Edit notes</Button></td></tr>)}
+        {data.rows.map(row => <tr key={row.id} className="border-b border-border align-top"><td className="py-4 pr-4">{new Date(row.created_at).toLocaleDateString()}</td><td className="py-4 pr-4">{row.name}</td><td className="py-4 pr-4">{row.phone}</td><td className="py-4 pr-4">{row.email || '—'}</td><td className="py-4 pr-4">User</td><td className="py-4 pr-4">Bloom</td><td className="py-4 pr-4">{row.flower}<br /><button className="mt-1 underline" onClick={() => { setSelected(row); setNotes(row.notes); }}>View answers</button></td><td className="py-4 pr-4">{row.notes || '—'}</td><td className="py-4"><div className="flex flex-col items-start gap-1"><Button variant="ghost" size="sm" onClick={() => { setSelected(row); setNotes(row.notes); }}>Edit notes</Button><Button variant="ghost" size="sm" className="text-destructive" aria-label={`Delete ${row.name}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete ${row.name}? This cannot be undone.`)) remove.mutate(row.id); }}>{remove.isPending && remove.variables === row.id ? 'Deleting…' : 'Delete'}</Button></div></td></tr>)}
         {!data.rows.length && <tr><td colSpan={9} className="py-10 text-center text-muted-foreground">No contacts match.</td></tr>}
       </tbody></table></div>
       <div className="mt-6 flex items-center justify-between"><Button variant="outline" disabled={page === 1} onClick={() => void navigate({ to: '/crm', search: { ...search, page: page - 1 } })}>Previous</Button><span className="text-sm">Page {page}</span><Button variant="outline" disabled={page * 25 >= data.total} onClick={() => void navigate({ to: '/crm', search: { ...search, page: page + 1 } })}>Next</Button></div>

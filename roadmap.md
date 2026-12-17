@@ -1,5 +1,9 @@
 # Flower card Web AR
 
+- [ ] Add confirmed owner-only CRM contact deletion and verify it against a real test signup.
+- [ ] Track both supplied business-card pages in addition to the original card and welcome poster.
+- [ ] Match all six downloaded flowers to the supplied transparent white-outline sticker with a rounded bilingual INGIDA label.
+
 - [x] Replace the cut-out sticker backing with clean flower artwork, logo and names on a full white saved/shared canvas; all six uploaded 1200×1600 PNGs verified.
 - [x] Update monthly ETB ranges and clarify earning/redemption answers; restart unfinished quizzes saved with the previous answer meanings (68 tests plus desktop/phone browser checks passed).
 

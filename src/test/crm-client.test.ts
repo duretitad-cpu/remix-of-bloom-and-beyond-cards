@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasCrmAccess, loadCrmContacts, signInCrm, signOutCrm } from '@/lib/crm-client';
+import { deleteCrmContact, hasCrmAccess, loadCrmContacts, signInCrm, signOutCrm } from '@/lib/crm-client';
 
 const pass = '7b0e3f0e-6f43-4d6a-9d5e-2f5b8d7c1a11';
 const fetchMock = vi.fn();
@@ -38,5 +38,17 @@ describe('Private PIN CRM access', () => {
     fetchMock.mockResolvedValueOnce(reply(null));
     await expect(loadCrmContacts('', 1)).rejects.toThrow('Sign in');
     await expect(hasCrmAccess()).resolves.toBe(false);
+  });
+  it('deletes only the selected contact with the database-issued pass', async () => {
+    fetchMock.mockResolvedValueOnce(reply({ ok: true, token: pass }));
+    await signInCrm('1234');
+    fetchMock.mockResolvedValueOnce(reply(true));
+    await deleteCrmContact('f3c36c5e-63dd-4f1f-b2aa-fa25f12858e4');
+    expect(fetchMock.mock.calls[1]?.[0]).toMatch(/\/crm_delete_contact$/);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({ p_token: pass, p_id: 'f3c36c5e-63dd-4f1f-b2aa-fa25f12858e4' });
+  });
+  it('never deletes a contact without a valid sign-in', async () => {
+    await expect(deleteCrmContact('f3c36c5e-63dd-4f1f-b2aa-fa25f12858e4')).rejects.toThrow('Sign in');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

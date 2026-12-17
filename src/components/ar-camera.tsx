@@ -10,6 +10,8 @@ import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules'
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
+import loyaltyCardTarget from '@/assets/ingida-loyalty-card.mind.asset.json';
+import redeemCardTarget from '@/assets/ingida-redeem-card.mind.asset.json';
 import logo from '@/assets/ingida-logo.svg';
 
 type MindAnchor = { group: THREE.Group; onTargetFound?: () => void; onTargetLost?: () => void; onTargetUpdate?: () => void };
@@ -73,6 +75,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     let poster: Awaited<ReturnType<typeof createWelcomeExperience>> | undefined;
     let combinedUrl: string | undefined;
     let hasCombinedTargets = false;
+    let flowerAnchorIndices = [0];
     const abort = new AbortController();
     const container = host.current;
     async function start() {
@@ -80,7 +83,9 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         const url = 'https://esm.sh/mind-ar@1.2.5/dist/mindar-image-three.prod.js?deps=three@0.160.0';
         const module = await (import(/* @vite-ignore */ url) as Promise<{ MindARThree: new (options: { container: HTMLElement; imageTargetSrc: string } & typeof TRACKING_OPTIONS) => MindViewer }>);
         try {
-          combinedUrl = await loadCombinedARTargets(target, posterTarget.url, abort.signal);
+          const combined = await loadCombinedARTargets(target, posterTarget.url, abort.signal, [loyaltyCardTarget.url, redeemCardTarget.url]);
+          combinedUrl = combined.url;
+          flowerAnchorIndices = combined.targetCount === 4 ? [0, 2, 3] : [0];
           hasCombinedTargets = true;
         } catch (targetError) {
           if (!alive) return;
@@ -106,7 +111,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         flowerSceneRef.current = flowerScene;
         zoom.current = 1;
         flowerScene.setZoom(zoom.current);
-        if (!alive || !container) { flowerScene.dispose(); return; }
+        if (!alive || !container || !combinedUrl) { flowerScene.dispose(); return; }
         viewer = new module.MindARThree({ container, imageTargetSrc: combinedUrl, ...TRACKING_OPTIONS });
         viewerRef.current = viewer;
         viewer.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -115,7 +120,8 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         viewer.renderer.toneMappingExposure = 0.95;
         viewer.renderer.shadowMap.enabled = true;
         viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        const anchor = viewer.addAnchor(0);
+        const activeViewer = viewer;
+        const flowerAnchors = flowerAnchorIndices.map(index => ({ index, anchor: activeViewer.addAnchor(index) }));
         const welcome = poster;
         let signTracked = false;
         if (hasCombinedTargets && welcome) {
@@ -149,30 +155,38 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             materials.forEach(material => { fadeMaterials.set(material, material.opacity); material.transparent = true; });
           }
         });
-        anchor.onTargetFound = () => {
-          tracked = true;
-          lostAt = null;
-          setFlowerTracked(true);
-          if (foundAt === null) {
-            foundAt = clock.getElapsedTime();
-          }
-          if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
-        };
-        anchor.onTargetLost = () => {
-          tracked = false;
-          lostAt = clock.getElapsedTime();
-          setFlowerTracked(false);
-          if (!signTracked) setStatus(trackingPrompt);
-        };
+        let activeAnchorIndex: number | null = null;
+        flowerAnchors.forEach(({ index, anchor }) => {
+          anchor.onTargetFound = () => {
+            if (activeAnchorIndex !== index) hasPose = false;
+            activeAnchorIndex = index;
+            tracked = true;
+            lostAt = null;
+            setFlowerTracked(true);
+            if (foundAt === null) foundAt = clock.getElapsedTime();
+            if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
+          };
+          anchor.onTargetLost = () => {
+            // A late loss callback from the previous design must not hide the newly tracked card.
+            if (activeAnchorIndex !== index) return;
+            activeAnchorIndex = null;
+            tracked = false;
+            lostAt = clock.getElapsedTime();
+            setFlowerTracked(false);
+            if (!signTracked) setStatus(trackingPrompt);
+          };
+        });
         // Fixed-base feel: damp the raw per-frame pose so the bouquet sits still on the card.
         const goalPos = new THREE.Vector3(), goalRot = new THREE.Quaternion(), goalScale = new THREE.Vector3();
         const curPos = new THREE.Vector3(), curRot = new THREE.Quaternion(), curScale = new THREE.Vector3();
         let hasPose = false;
-        anchor.onTargetUpdate = () => {
-          if (!anchor.group.visible) return;
-          anchor.group.matrix.decompose(goalPos, goalRot, goalScale);
-          if (!hasPose) { curPos.copy(goalPos); curRot.copy(goalRot); curScale.copy(goalScale); hasPose = true; }
-        };
+        flowerAnchors.forEach(({ index, anchor }) => {
+          anchor.onTargetUpdate = () => {
+            if (activeAnchorIndex !== index || !anchor.group.visible) return;
+            anchor.group.matrix.decompose(goalPos, goalRot, goalScale);
+            if (!hasPose) { curPos.copy(goalPos); curRot.copy(goalRot); curScale.copy(goalScale); hasPose = true; }
+          };
+        });
         let lastFrame = 0;
         replay.current = () => {
           if (signTracked) welcome?.show();

@@ -36,10 +36,10 @@ use the editor.
 - Keep business-card proportions and print dimensions in the global design system so all previews and exports use the same physical format.
 - Render the bloom from a copied image-anchor pose outside MindAR's auto-hidden anchor; briefly fade lost poses rather than pretending to world-track after image loss.
 - Fit flower bases and petal footprints inside the card independently of stem height, so tall hero blooms create parallax without sideways spill.
-- Share the selected flower as a preloaded clean PNG on a full white background, not an AR video; use native file sharing with direct download fallback, and avoid async preparation during the tap so iOS retains user activation.
+- Share the selected flower as a preloaded clean transparent PNG with a white flower outline and rounded bilingual INGIDA label, not an AR video; use native file sharing with direct download fallback, and avoid async preparation during the tap so iOS retains user activation.
 
 - AR pose is damped (slerp/lerp, dead-zone for small jitter) in the render loop for a fixed-base feel; raw MindAR poses tilt visibly.
-- Combine compiled card/poster descriptors at camera startup with stable anchor indices (card 0, poster 1); keep the welcome scene inside the existing quiz-unlocked viewer, not a public bypass route.
+- Combine compiled card/poster descriptors at camera startup with stable anchor indices (original card 0, poster 1, additional card pages 2 onward); additional targets must fail back to the established card/poster pair, and the welcome scene stays inside the existing quiz-unlocked viewer.
 - Preserve the supplied procedural welcome scene in welcome-experience.ts; dispose its textures and geometry when the camera closes to avoid GPU leaks.
 
 - Keep the supplied flower geometry helpers in flower-bloom.js with a typed host contract in flower-bloom.d.ts; use the shared factory for both AR and orbit to preserve the attachments without duplicating scenes.

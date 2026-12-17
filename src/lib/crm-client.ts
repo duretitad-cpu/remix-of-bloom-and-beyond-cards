@@ -74,3 +74,11 @@ export async function saveCrmNotes(id: string, notes: string) {
   if (saved === null) { writePass(null); throw new Error('Sign in to access the CRM.'); }
   if (saved !== true) throw new Error('Notes could not be saved.');
 }
+
+export async function deleteCrmContact(id: string) {
+  const pass = readPass();
+  if (!pass) throw new Error('Sign in to access the CRM.');
+  const deleted = await rpc('crm_delete_contact', { p_token: pass, p_id: id });
+  if (deleted === null) { writePass(null); throw new Error('Sign in to access the CRM.'); }
+  if (deleted !== true) throw new Error('Contact could not be deleted.');
+}

@@ -29,13 +29,13 @@ describe('Quiz answer navigation', () => {
     openQuiz();
     fireEvent.click(screen.getByRole('button', { name: 'Dine' }));
     expect(screen.getByText('Question 2 of 4')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '10,000 ETB' }));
+    fireEvent.click(screen.getByRole('button', { name: '5,000–14,999 ETB' }));
     expect(screen.getByText('Question 3 of 4')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Dining out' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dining & cafés' }));
     expect(screen.getByText('Question 4 of 4')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Fuel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fuel & transport' }));
     expect(screen.getByLabelText('Your Name')).toBeInTheDocument();
-    expect(JSON.parse(sessionStorage.getItem('quiz:v2:home') ?? 'null')).toEqual([0, 1, 2, 0]);
+    expect(JSON.parse(sessionStorage.getItem('quiz:v3:home') ?? 'null')).toEqual([0, 1, 2, 0]);
   });
   it('allows correcting a previous answer without keeping stale later answers', () => {
     openQuiz();
@@ -43,10 +43,16 @@ describe('Quiz answer navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByText('Question 1 of 4')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Travel' }));
-    fireEvent.click(screen.getByRole('button', { name: '5,000 ETB' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Daily commute' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Fuel' }));
-    expect(JSON.parse(sessionStorage.getItem('quiz:v2:home') ?? 'null')).toEqual([1, 0, 0, 0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Under 5,000 ETB' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Transport & fuel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fuel & transport' }));
+    expect(JSON.parse(sessionStorage.getItem('quiz:v3:home') ?? 'null')).toEqual([1, 0, 0, 0]);
+  });
+  it('does not apply unfinished answers saved before the question meanings changed', () => {
+    sessionStorage.setItem('quiz:v2:home', '[0,1,2,0]');
+    openQuiz();
+    expect(screen.getByText('Question 1 of 4')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your Name')).not.toBeInTheDocument();
   });
   it('opens the camera landing page for a database-verified returning signup', async () => {
     localStorage.setItem('bloom:return:home', '31797ba6-7e6a-4a33-a732-0f158a9b010b');
@@ -80,7 +86,7 @@ describe('Quiz answer navigation', () => {
     expect(localStorage.getItem('bloom:return:home')).not.toBeNull();
   });
   it('submits browser-filled contact values even without change events and remembers only the receipt', async () => {
-    sessionStorage.setItem('quiz:v2:home', '[0,1,2,0]');
+    sessionStorage.setItem('quiz:v3:home', '[0,1,2,0]');
     openQuiz();
     const name = screen.getByLabelText('Your Name') as HTMLInputElement;
     const phone = screen.getByLabelText('Phone Number') as HTMLInputElement;

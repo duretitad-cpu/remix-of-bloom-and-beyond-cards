@@ -6,9 +6,9 @@ export type Batch = Database['public']['Tables']['card_batches']['Row'];
 export const flowers = [{name:'INGIDA in Bloom',image:ingidaArtwork.url,target:ingidaTarget.url}];
 export const questions = [
  {title:'Where do you spend the most?',options:['Dine','Travel','Access','Shop']},
- {title:'How much do you spend on that monthly?',options:['5,000 ETB','10,000 ETB','15,000 ETB','30,000 ETB']},
- {title:'If you could earn on your spending, where would you like to?',options:['Daily commute','Grocery shopping','Dining out','Taxi']},
- {title:'Where would you like to redeem?',options:['Fuel','Sunday dinner','Delivery','Event entry']},
+ {title:'How much do you spend on that monthly?',options:['Under 5,000 ETB','5,000–14,999 ETB','15,000–29,999 ETB','30,000 ETB or more']},
+ {title:'If you could earn on your spending, where would you like to?',options:['Transport & fuel','Groceries & essentials','Dining & cafés','Travel & stays']},
+ {title:'Where would you like to redeem?',options:['Fuel & transport','Dining & drinks','Delivery & shopping','Events & experiences']},
 ];
 export const answersSchema = z.array(z.number().int().min(0).max(3)).length(4);
 export const contactSchema = z.object({name:z.string().trim().min(1,'Enter your name').max(80),phone:z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/,'Enter a valid phone number')});

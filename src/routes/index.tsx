@@ -60,7 +60,7 @@ function OpenCardExperience() {
       return () => { active = false; };
     }
     try {
-      const saved = sessionStorage.getItem('quiz:v2:home');
+      const saved = sessionStorage.getItem('quiz:v3:home');
       if (saved) {
         const parsed = answersSchema.safeParse(JSON.parse(saved));
         if (parsed.success) {
@@ -81,7 +81,7 @@ function OpenCardExperience() {
     setStep(step + 1);
     if (updated.length === questions.length) {
       try {
-        sessionStorage.setItem('quiz:v2:home', JSON.stringify(updated));
+        sessionStorage.setItem('quiz:v3:home', JSON.stringify(updated));
       } catch {
         // The answers remain available in component state for this visit.
       }
@@ -111,7 +111,7 @@ function OpenCardExperience() {
       return;
     }
     try {
-      sessionStorage.removeItem('quiz:v2:home');
+      sessionStorage.removeItem('quiz:v3:home');
     } catch {
       // Storage is optional; the current quiz state remains in memory.
     }

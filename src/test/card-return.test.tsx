@@ -39,7 +39,7 @@ describe('Printed card return journey', () => {
     expect(capture).not.toHaveBeenCalled();
   });
   it.each([true, false])('remembers a card only when internal signup succeeds: %s', async verified => {
-    sessionStorage.setItem(`quiz:v2:${batch}`, '[0,1,2,0]');
+    sessionStorage.setItem(`quiz:v3:${batch}`, '[0,1,2,0]');
     if (verified) capture.mockResolvedValue({ saved: true, receipt });
     else capture.mockRejectedValue(new Error('Save failed'));
     openCard();

@@ -1,6 +1,9 @@
 # Flower card Web AR
 
-- [x] Brand all six transparent stickers with INGIDA plus English/Amharic flower names, export as My INGIDA Flower.png, and restore a small logo in shared AR/3D captions; PNG assets, download, simulated native sharing, and desktop/phone 3D layout verified.
+- [x] Replace the cut-out sticker backing with clean flower artwork, logo and names on a full white saved/shared canvas; all six uploaded 1200×1600 PNGs verified.
+- [x] Update monthly ETB ranges and clarify earning/redemption answers; restart unfinished quizzes saved with the previous answer meanings (68 tests plus desktop/phone browser checks passed).
+
+- [x] Brand all six flower images with INGIDA plus English/Amharic flower names, export as My INGIDA Flower.png, and restore a small logo in shared AR/3D captions; PNG assets, download, simulated native sharing, and desktop/phone 3D layout verified.
 
 - [x] Shorten bloom instructions and apply white AR text plus navy/white 3D presentation without notices; verify direct/native-fallback PNG downloads, custom-address asset fallback, and simulated native sharing on desktop/phone.
 
@@ -12,7 +15,6 @@
 - [x] Replace the sign-in placeholder mark with the supplied INGIDA logo.
 
 - [x] Make the CRM PIN open the sign-ups list on every address of this app (database-verified PIN, no host settings or cookies; browser sign-in, list, export and sign-out checked on desktop and phone sizes).
-- [x] Give flower stickers a white filling with a transparent surround (all six files verified).
 
 - [x] CRM only: connect both card quizzes to the Rewards submit_bloom_signup function; preserve printed links, flowers, camera and presentation (26 tests passed; real browser test signup saved and unlocked).
 

@@ -24,10 +24,10 @@ function CardJourney(){const {id}=Route.useParams();const {data:batch}=useSuspen
    else{try{localStorage.removeItem(`bloom:return:${id}`);}catch{/* Storage is optional. */}}
    setRestoring(false);
   }).catch(()=>{if(active)setError('We could not restore your bloom. Please try again.');});return()=>{active=false;};}
-  try{const saved=sessionStorage.getItem(`quiz:v2:${id}`);if(saved){const parsed=answersSchema.safeParse(JSON.parse(saved));if(parsed.success){setAnswers(parsed.data);setStep(questions.length);}}}catch{/* Ignore expired or invalid quiz data. */}
+  try{const saved=sessionStorage.getItem(`quiz:v3:${id}`);if(saved){const parsed=answersSchema.safeParse(JSON.parse(saved));if(parsed.success){setAnswers(parsed.data);setStep(questions.length);}}}catch{/* Ignore expired or invalid quiz data. */}
   setRestoring(false);return()=>{active=false;};
  },[id,restoreAttempt]);
- function next(answer:number){const updated=[...answers.slice(0,step),answer];setAnswers(updated);setStep(step+1);if(updated.length===questions.length){try{sessionStorage.setItem(`quiz:v2:${id}`,JSON.stringify(updated));}catch{/* Answers stay in memory. */}}}
+ function next(answer:number){const updated=[...answers.slice(0,step),answer];setAnswers(updated);setStep(step+1);if(updated.length===questions.length){try{sessionStorage.setItem(`quiz:v3:${id}`,JSON.stringify(updated));}catch{/* Answers stay in memory. */}}}
  async function submit(e:FormEvent){
   e.preventDefault();
   const fields=new FormData(e.currentTarget as HTMLFormElement);
@@ -40,7 +40,7 @@ function CardJourney(){const {id}=Route.useParams();const {data:batch}=useSuspen
    const result=await signup.mutateAsync({data:{...contact.data,answers,journey:id}});
    if(!result.receipt)throw new Error('Missing saved receipt');
    setUnlocked(true);
-   try{localStorage.setItem(`bloom:return:${id}`,result.receipt);sessionStorage.removeItem(`quiz:v2:${id}`);}catch{/* Current visit stays unlocked. */}
+   try{localStorage.setItem(`bloom:return:${id}`,result.receipt);sessionStorage.removeItem(`quiz:v3:${id}`);}catch{/* Current visit stays unlocked. */}
   }catch{
    setError('We could not save your details. Please try again.');
   }finally{setBusy(false);}

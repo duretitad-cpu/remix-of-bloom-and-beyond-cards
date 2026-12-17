@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe('Flower stickers', () => {
-  it.each(flowers)('loads a transparent PNG for %s', async flower => {
+  it.each(flowers)('loads a share-ready PNG for %s', async flower => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('png', { status: 200, headers: { 'content-type': 'image/png' } }));
     vi.stubGlobal('fetch', fetchMock);
     const file = await loadFlowerSticker(flower);

@@ -18,9 +18,19 @@ const stickerAssets: Record<FlowerKind, { url: string; filename: string }> = {
 /** Load before the tap so iOS retains user activation for sharing or downloading. */
 export async function loadFlowerSticker(flower: FlowerKind, signal?: AbortSignal) {
   const asset = stickerAssets[flower];
-  const response = await fetch(asset.url, signal ? { signal } : undefined);
-  if (!response.ok) throw new Error('Flower sticker could not load');
+  const options = signal ? { signal } : undefined;
+  let response: Response;
+  try {
+    response = await fetch(asset.url, options);
+    if (!response.ok || !response.headers.get('content-type')?.includes('image/png')) throw new Error('Sticker missing at this address');
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    // Alternate deployments may not serve Lovable's asset proxy. These are already-public app assets.
+    response = await fetch(new URL(asset.url, 'https://petal-quest-reveals.lovable.app').href, options);
+  }
+  if (!response.ok || !response.headers.get('content-type')?.includes('image/png')) throw new Error('Flower sticker could not load');
   const blob = await response.blob();
+  if (!blob.size) throw new Error('Flower sticker is empty');
   return new File([blob], asset.filename, { type: 'image/png' });
 }
 
@@ -39,17 +49,14 @@ export type StickerShareResult = 'shared' | 'downloaded' | 'cancelled';
 
 /** Open the device's file share sheet, or download the PNG when unavailable. */
 export async function shareFlowerSticker(file: File): Promise<StickerShareResult> {
-  if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: 'My INGIDA Flower',
-        text: 'My native flower, blooming with INGIDA.',
-      });
+  try {
+    if (typeof navigator.share === 'function' && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }))) {
+      // Share the file alone: some app targets reject mixed file/text payloads.
+      await navigator.share({ files: [file] });
       return 'shared';
-    } catch (error) {
-      if (typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError') return 'cancelled';
     }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError') return 'cancelled';
   }
   downloadFlowerSticker(file);
   return 'downloaded';

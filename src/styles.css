@@ -246,7 +246,7 @@
 .camera-fullscreen .camera-host video, .camera-fullscreen .camera-host canvas { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; transform: none !important; }
 .camera-fullscreen .camera-host video { object-fit: cover !important; }
 .camera-fullscreen .camera-host canvas { display: block; }
-.camera-flower-caption { width: min(86%, 380px); padding: 10px 16px; background: transparent; color: var(--navy); font: 400 clamp(16px, 4vw, 20px)/1.35 Georgia, "Noto Serif Ethiopic", serif; text-align: center; }
+.camera-flower-caption { width: min(86%, 380px); padding: 10px 16px; background: transparent; color: var(--card); font: 400 clamp(16px, 4vw, 20px)/1.35 Georgia, "Noto Serif Ethiopic", serif; text-align: center; }
 .camera-flower-caption h1 { margin: 0; font: inherit; }
 .camera-flower-caption i { display: block; margin-top: 2px; font-size: .85em; }
 .camera-share-message { max-width: 320px; margin: -4px 0 0; color: var(--navy-foreground); font-size: 12px; line-height: 1.4; text-align: center; }
@@ -322,7 +322,19 @@
 .camera-mode button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 13px; }
 .camera-mode button svg { width: 15px; height: 15px; }
 .camera-mode button[aria-pressed="true"] { background: var(--gold); color: var(--navy-soft); }
-.orbit-host { position: absolute; inset: 0; z-index: 5; background: radial-gradient(circle at 50% 40%, #fffaf0, #efe6d2); touch-action: none; }
+.orbit-host { position: absolute; inset: 0; z-index: 5; background: var(--card); touch-action: none; }
 .orbit-host canvas { display: block; }
 .poster-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 580px; }
 .poster-actions a { background: var(--card); color: var(--navy); border-radius: 999px; padding: 10px 14px; font-size: 12px; text-decoration: none; }
+
+.camera-fullscreen .camera-bottom-overlay { background: linear-gradient(to top, rgb(0 0 0 / 80%), rgb(0 0 0 / 40%), transparent); }
+.camera-fullscreen[data-view-mode="orbit"], .camera-fullscreen[data-view-mode="orbit"] .camera-window { background: var(--card); color: var(--navy); }
+.camera-fullscreen[data-view-mode="orbit"] .camera-bottom-overlay { background: transparent; }
+.camera-fullscreen[data-view-mode="orbit"] .camera-flower-caption { color: var(--navy); }
+.camera-fullscreen[data-view-mode="orbit"] .camera-mode { background: var(--card); border-color: var(--border); }
+.camera-fullscreen[data-view-mode="orbit"] .camera-mode button[aria-pressed="false"] { color: var(--navy); }
+.camera-sticker-download { color: inherit; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
+.camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay a, .camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay button:not(.camera-sticker-download) { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }
+
+.camera-action { color: var(--navy); }
+.camera-fullscreen[data-view-mode="ar"] .camera-action { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }

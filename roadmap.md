@@ -1,5 +1,7 @@
 # Flower card Web AR
 
+- [x] Shorten bloom instructions and apply white AR text plus navy/white 3D presentation without notices; verify direct/native-fallback PNG downloads, custom-address asset fallback, and simulated native sharing on desktop/phone.
+
 - [x] Simplify camera actions to Add Contact and native Share My Flower; actual PNG/contact downloads, simulated native file sharing during the tap, and 3D captions verified on desktop/phone; all 61 tests passed. Physical phone share-sheet destinations remain device-dependent.
 
 - [x] Store Bloom signups internally in one transaction with return access; real signup and reload passed, test contact removed.

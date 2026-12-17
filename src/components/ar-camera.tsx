@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
-import { loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
+import { downloadFlowerSticker, loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
 import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
@@ -325,18 +325,18 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   function handleShareSticker() {
     const file = availableSticker();
     if (!file) return;
-    setMessage('Choose an app, AirDrop, or a save option available on your phone.');
+    setMessage('');
     void shareFlowerSticker(file).then(result => {
       if (result === 'cancelled') setMessage('');
       else if (result === 'downloaded') setMessage('Flower sticker downloaded.');
       else setMessage('Flower sticker shared.');
     }).catch(() => {
-      setMessage('Your sticker could not be shared or downloaded. Please try again.');
+      setMessage('Tap Download Sticker to save your flower.');
     });
   }
 
   return (
-    <div className="camera-stage camera-fullscreen" role="dialog" aria-modal="true" aria-label="INGIDA AR camera" data-scene-ready={ready ? 'true' : undefined}>
+    <div className="camera-stage camera-fullscreen" data-view-mode={mode} role="dialog" aria-modal="true" aria-label="INGIDA AR camera" data-scene-ready={ready ? 'true' : undefined}>
       <div className="camera-heading" data-camera-overlay>
         <Button variant="secondary" size="icon" aria-label="Close camera" onClick={onClose}><X /></Button>
       </div>
@@ -348,9 +348,10 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         <div ref={host} className="camera-host" />
         {mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}
       </div>
-      <p className="sr-only" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
-      <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pb-8 pointer-events-auto" data-camera-overlay>
-        {message && <p className="camera-share-message" role="status">{message}</p>}
+      <p className="sr-only" role="status">{mode === 'ar' ? status : ''}</p>
+      <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 p-4 pb-8 pointer-events-auto" data-camera-overlay>
+        {message && <p className={mode === 'orbit' ? 'sr-only' : 'camera-share-message'} role="status">{message}</p>}
+        {mode === 'ar' && !flowerTracked && <p className="camera-hint">Point Your Camera at Your Card to Bloom.</p>}
         {(flowerTracked || mode === 'orbit') && (
           <div className="camera-flower-caption" aria-live="polite">
             <h1>
@@ -367,7 +368,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             rel="noopener noreferrer"
             title="Instagram"
             aria-label="Open INGIDA on Instagram"
-            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95"
+            className="flex size-11 items-center justify-center rounded-full bg-white camera-action shadow-lg transition active:scale-95"
           >
             <Instagram className="size-5" />
           </a>
@@ -377,7 +378,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             rel="noopener noreferrer"
             title="TikTok"
             aria-label="Open INGIDA on TikTok"
-            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95"
+            className="flex size-11 items-center justify-center rounded-full bg-white camera-action shadow-lg transition active:scale-95"
           >
             <Music2 className="size-5" />
           </a>
@@ -387,7 +388,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             rel="noopener noreferrer"
             title="LinkedIn"
             aria-label="Open INGIDA on LinkedIn"
-            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95"
+            className="flex size-11 items-center justify-center rounded-full bg-white camera-action shadow-lg transition active:scale-95"
           >
             <Linkedin className="size-5" />
           </a>
@@ -397,7 +398,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             disabled={mode === 'ar' && !ready}
             aria-label="Bloom again"
             title="Bloom again"
-            className="flex size-11 items-center justify-center rounded-full bg-white text-[#112542] shadow-lg transition active:scale-95 disabled:opacity-50"
+            className="flex size-11 items-center justify-center rounded-full bg-white camera-action shadow-lg transition active:scale-95 disabled:opacity-50"
           >
             <RotateCcw className="size-5" aria-hidden="true" />
           </button>
@@ -408,7 +409,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             href="/Dureti_T._Edema.vcf"
             download="Dureti_T._Edema.vcf"
             aria-label="Add Contact"
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-3 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-3 text-[10px] font-semibold tracking-wide camera-action shadow-lg transition active:scale-95"
           >
             <Download className="size-4 shrink-0" />
             <span>Add Contact</span>
@@ -419,12 +420,13 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             aria-label="Share My Flower"
             aria-busy={stickerStatus === 'loading'}
             disabled={stickerStatus === 'loading'}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide camera-action shadow-lg transition active:scale-95"
           >
             <Share2 className="size-4 shrink-0" />
             <span>{stickerStatus === 'loading' ? 'Preparing Flower…' : 'Share My Flower'}</span>
           </button>
         </div>
+        {sticker && <button type="button" className="camera-sticker-download" onClick={() => { downloadFlowerSticker(sticker); setMessage('Flower sticker downloaded.'); }}>Download Sticker</button>}
       </div>
     </div>
   );

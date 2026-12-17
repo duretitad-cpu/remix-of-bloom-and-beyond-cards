@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
-import { Camera } from 'lucide-react';
+import { Camera, Instagram, Linkedin, Music2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { questions } from '@/lib/cards';
 import logo from '@/assets/ingida-logo.svg';
@@ -78,6 +78,11 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
             <ol className="quiz-instructions" aria-label="Camera Steps"><li>Open Camera</li><li>Allow Access</li><li>Scan Card</li></ol>
             {cameraReady ? <div className="quiz-camera-action"><Button className="quiz-camera-open" aria-label="Open My Camera" onClick={onCamera}><Camera /></Button><span>Open My Camera</span></div> : <p>Your card’s AR experience is being prepared.</p>}
             <aside className="quiz-poster-note"><h2>Discover INGIDA</h2><p>Try the Poster AR, Too.<br />Point the same camera at the INGIDA poster.</p></aside>
+            <nav className="quiz-socials" aria-label="INGIDA Socials">
+              <a href="https://instagram.com/ingida.bet" target="_blank" rel="noopener noreferrer" aria-label="Open INGIDA on Instagram" title="Instagram"><Instagram aria-hidden="true" /></a>
+              <a href="https://www.tiktok.com/@ingida.bet" target="_blank" rel="noopener noreferrer" aria-label="Open INGIDA on TikTok" title="TikTok"><Music2 aria-hidden="true" /></a>
+              <a href="https://www.linkedin.com/company/ingida" target="_blank" rel="noopener noreferrer" aria-label="Open INGIDA on LinkedIn" title="LinkedIn"><Linkedin aria-hidden="true" /></a>
+            </nav>
           </div>}
         <footer className="quiz-footer">Made in Addis Ababa · <a href="https://ingida.com">ingida.com</a></footer>
       </div>

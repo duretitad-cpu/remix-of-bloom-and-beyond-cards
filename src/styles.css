@@ -204,8 +204,8 @@
 .quiz-bloom-icon svg { display: block; width: 184px; height: auto; color: var(--navy); }
 .quiz-page { --quiz-editorial-gold: oklch(.70 .065 95); }
 .quiz-gold-word { color: var(--quiz-editorial-gold); font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; }
-.quiz-question-title { text-align: left; }
-.quiz-question-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 16px 0 0; color: var(--navy); }
+.quiz-question-title { text-align: center; }
+.quiz-question-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 16px auto 0; color: var(--navy); }
 .quiz-question-icon svg { display: block; width: 28px; height: 28px; }
 .quiz-body .quiz-welcome { font-size: 16px; margin: -6px 0 18px; }
 .quiz-title-case { text-transform: capitalize; }
@@ -226,6 +226,11 @@
 .quiz-poster-note { border-top: 1px solid var(--border); padding-top: 18px; text-align: center; }
 .quiz-poster-note h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; margin-bottom: 8px; }
 .quiz-poster-note p { font-size: 13px; line-height: 1.6; }
+.quiz-socials { display: flex; justify-content: center; gap: 4px; margin-top: 18px; }
+.quiz-socials a { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; color: var(--navy); border-radius: 50%; }
+.quiz-socials svg { width: 15px; height: 15px; }
+.quiz-socials a:hover { background: var(--muted); }
+.quiz-socials a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .quiz-footer { margin-top: 32px; padding-bottom: 16px; font-size: 11px; color: var(--muted-foreground); }
 .quiz-footer a { text-decoration: none; }
 .camera-stage { position: fixed; inset: 0; z-index: 100; background: var(--navy); color: var(--navy-foreground); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto; padding: max(18px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); gap: 16px; }

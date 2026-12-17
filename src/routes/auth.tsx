@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Flower2 } from 'lucide-react';
+import logo from '@/assets/ingida-logo.svg';
 import { AuthForm } from '@/components/auth-form';
 import { pageHead } from '@/lib/cards';
 
@@ -12,7 +12,7 @@ function AuthPage() {
   const navigate = useNavigate();
   return (
     <main className="quiz-page">
-      <header className="quiz-header"><Link to="/" className="brand"><Flower2 className="brand-mark" />INGIDA</Link></header>
+      <header className="quiz-header"><Link to="/" className="brand" aria-label="INGIDA Home"><img src={logo} alt="INGIDA" className="quiz-logo" width={138} height={52} fetchPriority="high" /></Link></header>
       <div className="quiz-body">
         <span className="text-xs text-primary">PRIVATE BLOOM CRM</span>
         <h1>Welcome back.</h1>

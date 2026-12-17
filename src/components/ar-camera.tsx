@@ -10,6 +10,7 @@ import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules'
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
+import logo from '@/assets/ingida-logo.svg';
 
 type MindAnchor = { group: THREE.Group; onTargetFound?: () => void; onTargetLost?: () => void; onTargetUpdate?: () => void };
 type MindViewer = {
@@ -354,6 +355,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         {mode === 'ar' && !flowerTracked && <p className="camera-hint">Point Your Camera at Your Card to Bloom.</p>}
         {(flowerTracked || mode === 'orbit') && (
           <div className="camera-flower-caption" aria-live="polite">
+            <img className="camera-caption-logo" src={logo} alt="INGIDA" width={64} height={24} />
             <h1>
               {flowerCaptions[flower].name} · <span lang="am">{flowerCaptions[flower].amharic}</span>
             </h1>

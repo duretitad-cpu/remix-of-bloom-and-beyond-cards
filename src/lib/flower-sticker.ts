@@ -1,18 +1,18 @@
 import type { FlowerKind } from '@/lib/flower-selection';
-import adeySticker from '@/assets/stickers/adey-abeba-sticker.png.asset.json';
-import lilySticker from '@/assets/stickers/abyssinian-lily-sticker.png.asset.json';
-import crinumSticker from '@/assets/stickers/highland-crinum-sticker.png.asset.json';
-import thistleSticker from '@/assets/stickers/milk-thistle-sticker.png.asset.json';
-import pokerSticker from '@/assets/stickers/red-hot-poker-sticker.png.asset.json';
-import sedumSticker from '@/assets/stickers/sedum-sticker.png.asset.json';
+import adeySticker from '@/assets/stickers/adey-abeba-branded-sticker.png.asset.json';
+import lilySticker from '@/assets/stickers/abyssinian-lily-branded-sticker.png.asset.json';
+import crinumSticker from '@/assets/stickers/highland-crinum-branded-sticker.png.asset.json';
+import thistleSticker from '@/assets/stickers/milk-thistle-branded-sticker.png.asset.json';
+import pokerSticker from '@/assets/stickers/red-hot-poker-branded-sticker.png.asset.json';
+import sedumSticker from '@/assets/stickers/sedum-branded-sticker.png.asset.json';
 
 const stickerAssets: Record<FlowerKind, { url: string; filename: string }> = {
-  adey: { url: adeySticker.url, filename: 'ingida-adey-abeba-sticker.png' },
-  lily: { url: lilySticker.url, filename: 'ingida-abyssinian-lily-sticker.png' },
-  crinum: { url: crinumSticker.url, filename: 'ingida-highland-crinum-sticker.png' },
-  thistle: { url: thistleSticker.url, filename: 'ingida-milk-thistle-sticker.png' },
-  poker: { url: pokerSticker.url, filename: 'ingida-red-hot-poker-sticker.png' },
-  sedum: { url: sedumSticker.url, filename: 'ingida-sedum-sticker.png' },
+  adey: { url: adeySticker.url, filename: 'My INGIDA Flower.png' },
+  lily: { url: lilySticker.url, filename: 'My INGIDA Flower.png' },
+  crinum: { url: crinumSticker.url, filename: 'My INGIDA Flower.png' },
+  thistle: { url: thistleSticker.url, filename: 'My INGIDA Flower.png' },
+  poker: { url: pokerSticker.url, filename: 'My INGIDA Flower.png' },
+  sedum: { url: sedumSticker.url, filename: 'My INGIDA Flower.png' },
 };
 
 /** Load before the tap so iOS retains user activation for sharing or downloading. */

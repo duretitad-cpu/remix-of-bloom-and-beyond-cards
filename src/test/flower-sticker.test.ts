@@ -15,7 +15,7 @@ describe('Flower stickers', () => {
     vi.stubGlobal('fetch', fetchMock);
     const file = await loadFlowerSticker(flower);
     expect(file.type).toBe('image/png');
-    expect(file.name).toContain(flower === 'lily' ? 'abyssinian-lily' : flower === 'poker' ? 'red-hot-poker' : flower);
+    expect(file.name).toBe('My INGIDA Flower.png');
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
@@ -91,14 +91,14 @@ describe('Flower stickers', () => {
     expect(click).toHaveBeenCalledOnce();
   });
 
-  it('keeps a direct PNG download with the selected flower filename', () => {
-    const file = new File(['png'], 'ingida-sedum-sticker.png', { type: 'image/png' });
+  it('keeps the My INGIDA Flower filename when downloading', () => {
+    const file = new File(['png'], 'My INGIDA Flower.png', { type: 'image/png' });
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const append = vi.spyOn(document.body, 'appendChild');
     vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:sticker'), revokeObjectURL: vi.fn() });
     downloadFlowerSticker(file);
     const link = append.mock.calls.find((call): call is [HTMLAnchorElement] => call[0] instanceof HTMLAnchorElement)?.[0];
-    expect(link?.download).toBe('ingida-sedum-sticker.png');
+    expect(link?.download).toBe('My INGIDA Flower.png');
     expect(click).toHaveBeenCalledOnce();
   });
 });

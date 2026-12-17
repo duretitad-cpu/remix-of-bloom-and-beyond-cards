@@ -248,6 +248,8 @@
 .camera-fullscreen .camera-host canvas { display: block; }
 .camera-flower-caption { width: min(86%, 380px); padding: 10px 16px; background: transparent; color: var(--card); font: 400 clamp(16px, 4vw, 20px)/1.35 Georgia, "Noto Serif Ethiopic", serif; text-align: center; }
 .camera-flower-caption h1 { margin: 0; font: inherit; }
+.camera-caption-logo { display: block; width: 64px; height: 24px; object-fit: contain; margin: 0 auto 5px; }
+.camera-fullscreen[data-view-mode="ar"] .camera-caption-logo { filter: brightness(0) invert(1); }
 .camera-flower-caption i { display: block; margin-top: 2px; font-size: .85em; }
 .camera-share-message { max-width: 320px; margin: -4px 0 0; color: var(--navy-foreground); font-size: 12px; line-height: 1.4; text-align: center; }
 .camera-bloom-scrubber { height: 20px; appearance: none; background: transparent; cursor: pointer; touch-action: pan-x; }

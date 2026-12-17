@@ -1,5 +1,7 @@
 # Flower card Web AR
 
+- [ ] Restore signup at bloom.ingida.com: confirmed its separate Vercel deployment lacks return-pass server settings; connect the existing printed URL to the working Lovable-hosted app (waiting for domain connection).
+
 - [x] CRM only: connect both card quizzes to the Rewards submit_bloom_signup function; preserve printed links, flowers, camera and presentation (26 tests passed; real browser test signup saved and unlocked).
 
 - [x] Standard card-batch flow: QR code → five-question quiz → name and phone → AR unlock

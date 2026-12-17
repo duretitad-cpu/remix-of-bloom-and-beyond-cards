@@ -2,7 +2,7 @@
 
 - [x] Store Bloom signups internally in one transaction with return access; real signup and reload passed, test contact removed.
 - [x] Add footer-linked private owner CRM matching the Rewards table format; public signup disabled, unsigned access denied, owner UI/notes/export checked with a simulated session.
-- [ ] Activate home@ingida.com owner login without email confirmation (requires secure owner account creation).
+- [x] Replace account login with server-verified four-digit PIN and encrypted session; actual PIN access, reload, CSV export, incorrect-PIN rejection and sign-out passed; 51 tests passed.
 - [x] Replace the sign-in placeholder mark with the supplied INGIDA logo.
 
 - [ ] Verify updated signup at bloom.ingida.com after its Vercel deployment receives this code; internal signup now avoids privileged server settings (waiting for deployment).

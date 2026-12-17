@@ -1,21 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { loadCrmPage } from '@/lib/crm-access.functions';
 import type { Database } from '@/integrations/supabase/types';
 
 export type BloomContact = Database['public']['Tables']['bloom_signups']['Row'];
 export async function fetchCrmPage(search: string, page: number) {
-  const rows: BloomContact[] = []; let total = 0;
-  while (rows.length < 25) {
-    let query = supabase.from('bloom_signups').select('*', { count: 'exact' }).order('created_at', { ascending: false }).order('id', { ascending: false });
-    const safe = search.replace(/[^\p{L}\p{N}@+ .-]/gu, '').trim();
-    if (safe) query = query.or(`name.ilike.%${safe}%,phone.ilike.%${safe}%,flower.ilike.%${safe}%`);
-    const offset = (page - 1) * 25 + rows.length;
-    const { data, error, count } = await query.range(offset, page * 25 - 1);
-    if (error) throw new Error('Contacts could not be loaded. Please try again.');
-    total = count ?? 0; rows.push(...(data ?? []));
-    if (!data?.length || offset + data.length >= total) break;
-  }
-  return { rows, total };
+  return loadCrmPage({ data: { search, page } });
 }
 export function crmQuery(search: string, page: number) {
   return queryOptions({ queryKey: ['bloom-crm', search, page], queryFn: () => fetchCrmPage(search, page) });

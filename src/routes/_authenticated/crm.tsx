@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
-import { supabase } from '@/integrations/supabase/client';
+import { useServerFn } from '@tanstack/react-start';
+import { logoutCrm, saveCrmNotes } from '@/lib/crm-access.functions';
 import { crmQuery, crmCsv, fetchCrmPage, type BloomContact } from '@/lib/bloom-crm';
 import { pageHead } from '@/lib/cards';
 import { Button } from '@/components/ui/button';
@@ -23,16 +24,16 @@ function CrmPage() {
   const { data } = useSuspenseQuery(crmQuery(search.q ?? '', page));
   const [selected, setSelected] = useState<BloomContact | null>(null);
   const [notes, setNotes] = useState(''); const [message, setMessage] = useState('');
+  const saveNotes = useServerFn(saveCrmNotes); const logout = useServerFn(logoutCrm);
   const update = useMutation({
     mutationFn: async () => {
       if (!selected) return;
-      const { error } = await supabase.from('bloom_signups').update({ notes: notes.slice(0, 1000) }).eq('id', selected.id);
-      if (error) throw new Error('Notes could not be saved.');
+      await saveNotes({ data: { id: selected.id, notes: notes.slice(0, 1000) } });
     },
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['bloom-crm'] }); setSelected(null); setMessage('Contact saved.'); },
   });
   async function signOut() {
-    await queryClient.cancelQueries(); queryClient.clear(); await supabase.auth.signOut();
+    await queryClient.cancelQueries(); queryClient.clear(); await logout();
     await navigate({ to: '/auth', replace: true });
   }
   const exportFile = useMutation({ mutationFn: async () => {

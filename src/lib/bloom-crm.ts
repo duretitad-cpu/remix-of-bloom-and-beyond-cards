@@ -1,10 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
-import { loadCrmPage } from '@/lib/crm-access.functions';
-import type { Database } from '@/integrations/supabase/types';
+import { loadCrmContacts, type BloomContact } from '@/lib/crm-client';
 
-export type BloomContact = Database['public']['Tables']['bloom_signups']['Row'];
+export type { BloomContact };
 export async function fetchCrmPage(search: string, page: number) {
-  return loadCrmPage({ data: { search, page } });
+  return loadCrmContacts(search, page);
 }
 export function crmQuery(search: string, page: number) {
   return queryOptions({ queryKey: ['bloom-crm', search, page], queryFn: () => fetchCrmPage(search, page) });

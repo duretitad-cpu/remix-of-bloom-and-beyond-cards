@@ -158,6 +158,44 @@ export type Database = {
           },
         ]
       }
+      crm_access: {
+        Row: {
+          failed_attempts: number
+          id: boolean
+          locked_until: string | null
+          pin_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          failed_attempts?: number
+          id?: boolean
+          locked_until?: string | null
+          pin_hash: string
+        }
+        Update: {
+          failed_attempts?: number
+          id?: boolean
+          locked_until?: string | null
+          pin_hash?: string
+        }
+        Relationships: []
+      }
+      crm_sessions: {
+        Row: {
+          expires_at: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          token_hash: string
+        }
+        Update: {
+          expires_at?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       quiz_completions: {
         Row: {
           answers: NonNullable<Json>
@@ -215,6 +253,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crm_check: { Args: { p_token: string }; Returns: boolean }
+      crm_contacts: {
+        Args: { p_page: number; p_search: string; p_token: string }
+        Returns: Json
+      }
+      crm_save_notes: {
+        Args: { p_id: string; p_notes: string; p_token: string }
+        Returns: boolean
+      }
+      crm_sign_in: { Args: { p_pin: string }; Returns: Json }
+      crm_sign_out: { Args: { p_token: string }; Returns: boolean }
+      crm_token_valid: { Args: { p_token: string }; Returns: boolean }
       has_card_unlock: {
         Args: { p_batch: string; p_id: string }
         Returns: boolean

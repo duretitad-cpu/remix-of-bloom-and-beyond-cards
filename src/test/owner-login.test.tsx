@@ -2,8 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthForm } from '@/components/auth-form';
 const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }));
-vi.mock('@tanstack/react-start', () => ({ useServerFn: () => signIn }));
-vi.mock('@/lib/crm-access.functions', () => ({ loginCrm: vi.fn() }));
+vi.mock('@/lib/crm-client', () => ({ signInCrm: signIn }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe('Owner-only CRM login', () => {
   it('rejects an incomplete PIN without attempting login', async () => {
@@ -15,7 +14,7 @@ describe('Owner-only CRM login', () => {
     expect(screen.queryByRole('button', { name: /create/i })).not.toBeInTheDocument();
   });
   it('opens CRM only after the server accepts the PIN', async () => {
-    signIn.mockResolvedValue({ ok: true });
+    signIn.mockResolvedValue('ok');
     const onSuccess = vi.fn();
     render(<AuthForm onSuccess={onSuccess} />);
     fireEvent.change(screen.getByLabelText('4-Digit PIN'), { target: { value: '1234' } });
@@ -25,7 +24,7 @@ describe('Owner-only CRM login', () => {
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
   });
   it('does not open CRM after an incorrect PIN', async () => {
-    signIn.mockResolvedValue({ ok: false });
+    signIn.mockResolvedValue('incorrect');
     const onSuccess = vi.fn();
     render(<AuthForm onSuccess={onSuccess} />);
     fireEvent.change(screen.getByLabelText('4-Digit PIN'), { target: { value: '1234' } });

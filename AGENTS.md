@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
-- Keep the printed quiz at `/` and public journeys in `/card/$id`; protect `/crm` using server-verified PIN and an encrypted HTTP-only owner session. Every CRM read/export/update must verify that session before privileged data access; never place the PIN in source. This provides PIN-only access without requiring an auth account or changing printed links.
+- Keep the printed quiz at `/` and public journeys in `/card/$id`; protect `/crm` with a PIN the database verifies (hash in private crm_access, set outside source) and an opaque expiring pass in crm_sessions held in sessionStorage. Every CRM read/export/update goes through a crm_* RPC that verifies the pass; never rely on host secrets or cookies for CRM access, and never place the PIN in source. Why: the CRM must open on every address serving this app, including embedded previews.
 - Keep quiz unlocks in the database (card_unlocks for printed batches; private bloom_return_passes after successful home CRM signup). Verify a returning visitor's opaque receipt against the matching database row before opening AR; browser storage holds only unfinished answers and receipt IDs, never contacts or completed answers. Why: visitors return without accounts while private signup data stays inaccessible.
 - Load the image tracking and Three.js viewer only after the user requests camera access; browser-only libraries must stay outside SSR imports.
 - Keep business-card proportions and print dimensions in the global design system so all previews and exports use the same physical format.

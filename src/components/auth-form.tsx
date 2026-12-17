@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { useServerFn } from '@tanstack/react-start';
-import { loginCrm } from '@/lib/crm-access.functions';
+import { signInCrm } from '@/lib/crm-client';
 import { Button } from '@/components/ui/button';
 
 export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
   const [pin, setPin] = useState('');
-  const login = useServerFn(loginCrm);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -13,8 +11,9 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
     event.preventDefault(); setError(''); setBusy(true);
     try {
       if (!/^\d{4}$/.test(pin)) throw new Error('Invalid PIN');
-      const result = await login({ data: { pin } });
-      if (!result.ok) { setError('Incorrect PIN. Please try again.'); return; }
+      const result = await signInCrm(pin);
+      if (result === 'locked') { setError('Too many wrong PINs. Please wait 10 minutes and try again.'); return; }
+      if (result !== 'ok') { setError('Incorrect PIN. Please try again.'); return; }
       setPin(''); onSuccess?.();
     } catch {
       setError('Unable to sign in. Please try again.');

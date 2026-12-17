@@ -1,10 +1,10 @@
 import type { FlowerKind } from '@/lib/flower-selection';
-import adeySticker from '@/assets/stickers/adey-abeba-branded-sticker.png.asset.json';
-import lilySticker from '@/assets/stickers/abyssinian-lily-branded-sticker.png.asset.json';
-import crinumSticker from '@/assets/stickers/highland-crinum-branded-sticker.png.asset.json';
-import thistleSticker from '@/assets/stickers/milk-thistle-branded-sticker.png.asset.json';
-import pokerSticker from '@/assets/stickers/red-hot-poker-branded-sticker.png.asset.json';
-import sedumSticker from '@/assets/stickers/sedum-branded-sticker.png.asset.json';
+import adeySticker from '@/assets/stickers/adey-abeba-filled-sticker.png.asset.json';
+import lilySticker from '@/assets/stickers/abyssinian-lily-filled-sticker.png.asset.json';
+import crinumSticker from '@/assets/stickers/highland-crinum-filled-sticker.png.asset.json';
+import thistleSticker from '@/assets/stickers/milk-thistle-filled-sticker.png.asset.json';
+import pokerSticker from '@/assets/stickers/red-hot-poker-filled-sticker.png.asset.json';
+import sedumSticker from '@/assets/stickers/sedum-filled-sticker.png.asset.json';
 
 const stickerAssets: Record<FlowerKind, { url: string; filename: string }> = {
   adey: { url: adeySticker.url, filename: 'My INGIDA Flower.png' },

@@ -1,9 +1,6 @@
 import { bloomReceiptSchema, bloomSignupPayload } from '@/lib/bloom-signup';
 import { answersSchema } from '@/lib/cards';
-
-// This app's publishable configuration; no privileged deployment credentials required.
-const cloudUrl = 'https://c--9d404d4f-8b2b-459a-a051-29fe7d7b4cf9-prod.lovable.cloud';
-const publishableKey = 'sb_publishable_WBKEPrsbeTHB56sdsXewqQ_Ju0lIKnq';
+import { cloudUrl, publishableKey } from '@/lib/cloud-public';
 
 async function callPublicRpc(name: string, payload: unknown) {
   const response = await fetch(`${cloudUrl}/rest/v1/rpc/${name}`, {

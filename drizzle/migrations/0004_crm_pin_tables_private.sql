@@ -1,0 +1,1 @@
+REVOKE ALL ON public.crm_access, public.crm_sessions FROM PUBLIC, anon, authenticated;

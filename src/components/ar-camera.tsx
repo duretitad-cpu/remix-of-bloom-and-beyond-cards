@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
-import { downloadFlowerSticker, loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
+import { loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
 import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
@@ -331,7 +331,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       else if (result === 'downloaded') setMessage('Flower sticker downloaded.');
       else setMessage('Flower sticker shared.');
     }).catch(() => {
-      setMessage('Tap Download Sticker to save your flower.');
+      setMessage('Please try Share My Flower again.');
     });
   }
 
@@ -426,7 +426,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             <span>{stickerStatus === 'loading' ? 'Preparing Flower…' : 'Share My Flower'}</span>
           </button>
         </div>
-        {sticker && <button type="button" className="camera-sticker-download" onClick={() => { downloadFlowerSticker(sticker); setMessage('Flower sticker downloaded.'); }}>Download Sticker</button>}
       </div>
     </div>
   );

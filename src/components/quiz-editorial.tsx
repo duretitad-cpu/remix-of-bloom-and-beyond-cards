@@ -78,7 +78,7 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
             <Button variant="ghost" className="quiz-back" disabled={busy} onClick={onBack}>Back</Button>
           </> : <div className="flower-note">
             <h1 className="quiz-bloom-icon"><AmharicBloom /></h1>
-            <p className="quiz-instructions">Point Your Camera at Your Card to Bloom.</p>
+            <ol className="quiz-instructions" aria-label="How to Bloom"><li>Open Camera</li><li>Point at Your Card</li><li>Watch It Bloom</li></ol>
             {cameraReady ? <div className="quiz-camera-action"><Button className="quiz-camera-open" aria-label="Open My Camera" onClick={onCamera}><Camera /></Button><span>Open My Camera</span></div> : <p>Your card’s AR experience is being prepared.</p>}
             <aside className="quiz-poster-note"><h2>Discover INGIDA</h2><p>Try the Poster AR, Too.<br />Point the same camera at the INGIDA poster.</p></aside>
             <nav className="quiz-socials" aria-label="INGIDA Socials">

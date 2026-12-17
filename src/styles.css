@@ -333,8 +333,7 @@
 .camera-fullscreen[data-view-mode="orbit"] .camera-flower-caption { color: var(--navy); }
 .camera-fullscreen[data-view-mode="orbit"] .camera-mode { background: var(--card); border-color: var(--border); }
 .camera-fullscreen[data-view-mode="orbit"] .camera-mode button[aria-pressed="false"] { color: var(--navy); }
-.camera-sticker-download { color: inherit; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
-.camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay a, .camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay button:not(.camera-sticker-download) { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }
+.camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay a, .camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay button { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }
 
 .camera-action { color: var(--navy); }
 .camera-fullscreen[data-view-mode="ar"] .camera-action { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }

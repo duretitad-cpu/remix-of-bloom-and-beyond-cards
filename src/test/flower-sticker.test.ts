@@ -47,6 +47,18 @@ describe('Flower stickers', () => {
     expect(click).not.toHaveBeenCalled();
   });
 
+  it('downloads the sticker if native file sharing is rejected', async () => {
+    const file = new File(['png'], 'flower.png', { type: 'image/png' });
+    vi.stubGlobal('navigator', {
+      share: vi.fn().mockRejectedValue(new DOMException('Not allowed', 'NotAllowedError')),
+      canShare: vi.fn().mockReturnValue(true),
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:sticker'), revokeObjectURL: vi.fn() });
+    await expect(shareFlowerSticker(file)).resolves.toBe('downloaded');
+    expect(click).toHaveBeenCalledOnce();
+  });
+
   it('keeps a direct PNG download with the selected flower filename', () => {
     const file = new File(['png'], 'ingida-sedum-sticker.png', { type: 'image/png' });
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});

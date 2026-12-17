@@ -37,7 +37,7 @@ export function downloadFlowerSticker(file: File) {
 
 export type StickerShareResult = 'shared' | 'downloaded' | 'cancelled';
 
-/** The native sheet contains installed apps such as Instagram Stories and Snapchat. */
+/** Open the device's file share sheet, or download the PNG when unavailable. */
 export async function shareFlowerSticker(file: File): Promise<StickerShareResult> {
   if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
     try {

@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Download, Ghost, Instagram, Linkedin, Music2, RotateCcw, X } from 'lucide-react';
+import { Box, Camera, Download, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
-import { downloadFlowerSticker, loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
+import { loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
 import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
@@ -322,22 +322,16 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     return null;
   }
 
-  function handleDownloadSticker() {
+  function handleShareSticker() {
     const file = availableSticker();
     if (!file) return;
-    downloadFlowerSticker(file);
-    setMessage('Flower sticker downloaded.');
-  }
-
-  function handleShareSticker(destination: 'instagram' | 'snapchat') {
-    const file = availableSticker();
-    if (!file) return;
-    const label = destination === 'instagram' ? 'Instagram Stories' : 'Snapchat';
-    setMessage(`Choose ${label} in your share sheet.`);
+    setMessage('Choose an app, AirDrop, or a save option available on your phone.');
     void shareFlowerSticker(file).then(result => {
       if (result === 'cancelled') setMessage('');
-      else if (result === 'downloaded') setMessage(`Sticker downloaded. Add it to ${label}.`);
+      else if (result === 'downloaded') setMessage('Flower sticker downloaded.');
       else setMessage('Flower sticker shared.');
+    }).catch(() => {
+      setMessage('Your sticker could not be shared or downloaded. Please try again.');
     });
   }
 
@@ -357,7 +351,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       <p className="sr-only" role="status">{mode === 'orbit' ? 'Drag to look around · pinch to zoom' : status}</p>
       <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pb-8 pointer-events-auto" data-camera-overlay>
         {message && <p className="camera-share-message" role="status">{message}</p>}
-        {flowerTracked && mode === 'ar' && (
+        {(flowerTracked || mode === 'orbit') && (
           <div className="camera-flower-caption" aria-live="polite">
             <h1>
               {flowerCaptions[flower].name} · <span lang="am">{flowerCaptions[flower].amharic}</span>
@@ -413,41 +407,22 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           <a
             href="/Dureti_T._Edema.vcf"
             download="Dureti_T._Edema.vcf"
-            aria-label="Save INGIDA contact"
+            aria-label="Add Contact"
             className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-3 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
           >
             <Download className="size-4 shrink-0" />
-            <span>SAVE CONTACT</span>
+            <span>Add Contact</span>
           </a>
           <button
             type="button"
-            onClick={() => handleShareSticker('instagram')}
-            aria-label="Share flower sticker to Instagram Stories"
+            onClick={handleShareSticker}
+            aria-label="Share My Flower"
             aria-busy={stickerStatus === 'loading'}
+            disabled={stickerStatus === 'loading'}
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
           >
-            <Instagram className="size-4 shrink-0" />
-            <span>IG STORIES</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleShareSticker('snapchat')}
-            aria-label="Share flower sticker to Snapchat"
-            aria-busy={stickerStatus === 'loading'}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
-          >
-            <Ghost className="size-4 shrink-0" />
-            <span>SNAPCHAT</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadSticker}
-            aria-label="Download flower sticker"
-            aria-busy={stickerStatus === 'loading'}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide text-[#112542] shadow-lg transition active:scale-95"
-          >
-            <Download className="size-4 shrink-0" />
-            <span>DOWNLOAD STICKER</span>
+            <Share2 className="size-4 shrink-0" />
+            <span>{stickerStatus === 'loading' ? 'Preparing Flower…' : 'Share My Flower'}</span>
           </button>
         </div>
       </div>

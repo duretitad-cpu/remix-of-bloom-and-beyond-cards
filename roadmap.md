@@ -1,5 +1,7 @@
 # Flower card Web AR
 
+- [x] Simplify camera actions to Add Contact and native Share My Flower; actual PNG/contact downloads, simulated native file sharing during the tap, and 3D captions verified on desktop/phone; all 61 tests passed. Physical phone share-sheet destinations remain device-dependent.
+
 - [x] Store Bloom signups internally in one transaction with return access; real signup and reload passed, test contact removed.
 - [x] Add footer-linked private owner CRM matching the Rewards table format; public signup disabled, unsigned access denied, owner UI/notes/export checked with a simulated session.
 - [x] Replace account login with server-verified four-digit PIN and encrypted session; actual PIN access, reload, CSV export, incorrect-PIN rejection and sign-out passed; 51 tests passed.

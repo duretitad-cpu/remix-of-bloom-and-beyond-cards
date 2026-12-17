@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Camera } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { questions } from '@/lib/cards';
 import logo from '@/assets/ingida-logo.svg';
@@ -58,9 +58,9 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
             <h1 className="quiz-title-case quiz-question-title">{editorialWords(question.title)}</h1>
             <p className="quiz-intro">A Little About You. A Bloom of Your Own.</p>
             <div className="form-stack quiz-options">
-              {question.options.map((option, i) => <Button key={option} className="quiz-option quiz-title-case" aria-pressed={answers[step] === i} onClick={() => onAnswer(i)}>{option}<ArrowRight aria-hidden="true" /></Button>)}
+              {question.options.map((option, i) => <Button key={option} className="quiz-option quiz-title-case" aria-pressed={answers[step] === i} onClick={() => onAnswer(i)}>{option}</Button>)}
             </div>
-            <Button variant="ghost" className="quiz-back" disabled={step === 0} onClick={onBack}><ArrowLeft />Back</Button>
+            <Button variant="ghost" className="quiz-back" disabled={step === 0} onClick={onBack}>Back</Button>
           </> : !unlocked ? <>
             <p className="quiz-step">One Last Detail</p>
             <h1>It’s Your Time to Bloom!</h1>
@@ -70,9 +70,9 @@ export function QuizEditorial({ step, answers, unlocked, name, phone, error, bus
               <label className="field">Your Name<input required maxLength={80} autoComplete="name" value={name} onChange={e => onName(e.target.value)} /></label>
               <label className="field">Phone Number<input required type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="+251 911 123 456" value={phone} onChange={e => onPhone(e.target.value)} /></label>
               {error && <p role="alert" className="form-error">{error}</p>}
-              <Button type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Sign Up & Bloom'}<ArrowRight /></Button>
+              <Button type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Sign Up & Bloom'}</Button>
             </form>
-            <Button variant="ghost" className="quiz-back" disabled={busy} onClick={onBack}><ArrowLeft />Back</Button>
+            <Button variant="ghost" className="quiz-back" disabled={busy} onClick={onBack}>Back</Button>
           </> : <div className="flower-note">
             <h1 className="quiz-bloom-icon"><AmharicBloom /></h1>
             <ol className="quiz-instructions" aria-label="Camera Steps"><li>Open Camera</li><li>Allow Access</li><li>Scan Card</li></ol>

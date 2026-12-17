@@ -24,3 +24,4 @@
 - [x] Restore the supplied reference flower lighting, entrance, contact shadow and transparent navy captions without changing AR controls (all six flowers browser-rendered; 26 tests passed)
 
 - [x] Refresh both quiz presentations with editorial typography, Amharic artwork, automatic answer advance, and shorter contact/camera guidance; preserve CRM and AR (32 tests passed; desktop/mobile browser checks; signup simulated).
+- [x] Refine quiz with gold italic keywords, glassy navy answers, question icons, Addis Connect signup copy, and a centered final Amharic icon with one-line camera steps (32 tests passed; desktop/phone checks with signup simulated; CRM and AR unchanged).

@@ -1,5 +1,7 @@
 # Flower card Web AR
 
+- [x] CRM only: connect both card quizzes to the Rewards submit_bloom_signup function; preserve printed links, flowers, camera and presentation (26 tests passed; real browser test signup saved and unlocked).
+
 - [x] Standard card-batch flow: QR code → five-question quiz → name and phone → AR unlock
 - [x] Create and publish the first 100-card batch, **The Classic**
 - [x] Restrict the workspace to an approved operator with email and password only

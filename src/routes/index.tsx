@@ -6,6 +6,8 @@ import { questions, canUnlock, answersSchema, contactSchema, pageHead, flowers }
 import { captureBloomSignup } from '@/lib/crm.functions';
 import logo from '@/assets/ingida-logo.svg';
 import { selectFlower } from '@/lib/flower-selection';
+import { useServerFn } from '@tanstack/react-start';
+import { useMutation } from '@tanstack/react-query';
 
 const ARCamera = lazy(() => import('@/components/ar-camera'));
 
@@ -19,6 +21,8 @@ export const Route = createFileRoute('/')({
 });
 
 function OpenCardExperience() {
+  const capture = useServerFn(captureBloomSignup);
+  const signup = useMutation({ mutationFn: capture });
   const defaultCard = flowers[0]!;
   const [answers, setAnswers] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -73,7 +77,7 @@ function OpenCardExperience() {
     setError('');
 
     try {
-      await captureBloomSignup({ data: contact.data });
+      await signup.mutateAsync({ data: { ...contact.data, answers } });
       setUnlocked(true);
     } catch {
       setError('We could not save your details. Please try again.');

@@ -9,9 +9,12 @@ import { questions,canUnlock,answersSchema,contactSchema,pageHead,flowers } from
 import logo from '@/assets/ingida-logo.svg';
 import { selectFlower } from '@/lib/flower-selection';
 import { captureBloomSignup } from '@/lib/crm.functions';
+import { useServerFn } from '@tanstack/react-start';
+import { useMutation } from '@tanstack/react-query';
 const ARCamera=lazy(()=>import('@/components/ar-camera'));
 export const Route=createFileRoute('/card/$id')({head:()=>pageHead('See your flower','Answer four questions, add your name and number, and watch your flower card bloom in augmented reality.'),loader:({context,params})=>context.queryClient.ensureQueryData(cardQuery(params.id)),component:CardJourney});
 function CardJourney(){const {id}=Route.useParams();const {data:batch}=useSuspenseQuery(cardQuery(id));const [answers,setAnswers]=useState<number[]>([]);const [selected,setSelected]=useState<number|null>(null);const [step,setStep]=useState(0);const [unlocked,setUnlocked]=useState(false);const [camera,setCamera]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);
+ const capture=useServerFn(captureBloomSignup);const signup=useMutation({mutationFn:capture});
  useEffect(()=>{try{const saved=sessionStorage.getItem(`quiz:v2:${id}`);if(saved){const parsed=answersSchema.safeParse(JSON.parse(saved));if(parsed.success){setAnswers(parsed.data);setStep(questions.length);}}}catch{/* Ignore expired or invalid quiz data. */}},[id]);
  function next(){if(selected===null)return;const updated=[...answers.slice(0,step),selected];setAnswers(updated);setSelected(null);setStep(step+1);if(updated.length===questions.length)sessionStorage.setItem(`quiz:v2:${id}`,JSON.stringify(updated));}
  async function submit(e:FormEvent){
@@ -22,7 +25,7 @@ function CardJourney(){const {id}=Route.useParams();const {data:batch}=useSuspen
   setBusy(true);
   setError('');
   try{
-   await captureBloomSignup({data:contact.data});
+   await signup.mutateAsync({data:{...contact.data,answers}});
   }catch{
    setBusy(false);
    setError('We could not save your details. Please try again.');

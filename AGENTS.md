@@ -44,3 +44,4 @@ use the editor.
 
 - Keep the supplied flower geometry helpers in flower-bloom.js with a typed host contract in flower-bloom.d.ts; use the shared factory for both AR and orbit to preserve the attachments without duplicating scenes.
 - Keep answer-to-flower selection in flower-selection.ts and version unfinished quiz storage when question meanings change; this avoids interpreting old flower quiz answers as spending preferences.
+- Send Bloom CRM capture through the Rewards project's insert-only submit_bloom_signup RPC from a server-only helper using its publishable key, never its admin client or the website webhook; this keeps private CRM rows inaccessible to card visitors.

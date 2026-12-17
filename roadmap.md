@@ -21,3 +21,4 @@
 - [ ] Replace quiz with four spending questions, white/navy presentation and supplied logo
 - [ ] Integrate all six supplied blooms with answer-based selection in AR and orbit
 - [ ] Check quiz flow, six flower scenes and existing unlock compatibility
+- [x] Restore the supplied reference flower lighting, entrance, contact shadow and transparent navy captions without changing AR controls (all six flowers browser-rendered; 26 tests passed)

@@ -17,7 +17,7 @@ for(let i=0;i<260;i++){g.globalAlpha=.05+rnd()*.07;g.fillStyle=rnd()<.5?speck:'#
 g.strokeStyle=vein;g.lineWidth=.7;for(let i=0;i<140;i++){const x=rnd()*256,y=rnd()*512;g.globalAlpha=.22;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+(x<128?-6:6),y-14,x+(x<128?-16:16)*rnd(),y-30);g.stroke()}
 const t=new T.CanvasTexture(c);t.normal=normals(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 function mat(t,o={}){return new T.MeshStandardMaterial(Object.assign({map:t,normalMap:t.normal,normalScale:new T.Vector2(.8,.8),roughness:.55,side:T.DoubleSide,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.03},o))}
-const flat=(hex,r=.6)=>new T.MeshStandardMaterial({color:new T.Color(hex).convertSRGBToLinear(),roughness:r,side:T.DoubleSide});
+const flat=(hex,r=.6)=>new T.MeshStandardMaterial({color:new T.Color(hex),roughness:r,side:T.DoubleSide});
 function mesh(g,m,p=root){const x=new T.Mesh(g,m);x.castShadow=x.receiveShadow=true;p.add(x);return x}
 function group(x,y,z,p=root){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
 /* petal: centreline bends from angle a (off the axis) by k along its length */
@@ -47,7 +47,7 @@ function thorn(p,x,y,z,dir,l){const c=mesh(spine,spm,p);c.position.set(x,y,z);c.
 function spiny(len,w,y,az,a,k){const g=petal(len,w,.25,.3,.8);g.shape(a,k);const P=g.attributes.position;for(let i=0;i<P.count;i++){const s=(36-Math.floor(i/17))/36;P.setX(i,P.getX(i)*(.45+.75*Math.abs((s*6)%1-.5)*2))}g.computeVertexNormals();const h=group(0,y,0);h.rotation.y=az;mesh(g,lm,h);
 for(let i=0;i<P.count;i+=17)for(const j of[0,16]){const s=(36-i/17)/36;if(Math.abs((s*6)%1-.5)>.4&&s>.05&&s<.95)thorn(h,P.getX(i+j),P.getY(i+j),P.getZ(i+j),[j?1:-1,.3,.2],.9)}}
 const fm=new T.MeshStandardMaterial({vertexColors:true,roughness:.45,emissive:0x2a0630});
-const fg=['#8a12b0','#b0189c','#c636c8'].map(c=>{const P=[],N=[],C=[],base=new T.Color('#3a0650').convertSRGBToLinear(),mid=new T.Color(c).convertSRGBToLinear(),tip=new T.Color('#f4b8f0').convertSRGBToLinear();
+const fg=['#8a12b0','#b0189c','#c636c8'].map(c=>{const P=[],N=[],C=[],base=new T.Color('#3a0650'),mid=new T.Color(c),tip=new T.Color('#f4b8f0');
 for(let k=0;k<3;k++){const g=new T.CylinderGeometry(.022,.032,1,3,5).toNonIndexed();g.translate(0,.5,0);const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const y=p.getY(i),a=k*2.1,x=p.getX(i)+Math.cos(a)*.16*y*y,z=p.getZ(i)+Math.sin(a)*.16*y*y;P.push(x,y*(1-k*.08),z);N.push(n.getX(i),n.getY(i),n.getZ(i));const col=y<.65?base.clone().lerp(mid,y/.65):mid.clone().lerp(tip,(y-.65)/.35);C.push(col.r,col.g,col.b)}g.dispose()}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return[g,fm]});
 const heads=[];function head(x,y,z,sz,rz,rx,delay){tube([[0,y*.35,0],[x*.6,y-5,z*.6],[x,y,z]],.38,stemM);const h=group(x,y,z);h.rotation.set(rx,0,rz);h.scale.setScalar(sz);
@@ -90,28 +90,84 @@ return[b=>{pg.shape(lerp(.03,1.62,ease(b)),lerp(-.4,.55,ease(b)));f.forEach(h=>h
 
 const builder = { adey: 'bidens', lily: 'abyssinicum', crinum: 'bambusetum', poker: 'foliosa', thistle: 'thistle', sedum: 'epidendrum' }[flower];
 const [animate, center, half, distance] = builders[builder]();
-// Sample the complete bloom to fit its full lateral footprint, independently of height.
+// Match the reference height while keeping every petal inside the printed card footprint.
 animate(1);
 root.updateMatrixWorld(true);
 const bounds = new T.Box3().setFromObject(root);
 const dimensions = bounds.getSize(new T.Vector3());
-const scale = Math.min(BLOOM_FOOTPRINT / dimensions.x, (BLOOM_FOOTPRINT * 1076 / 1708) / dimensions.z);
+const footprintScale = Math.min(BLOOM_FOOTPRINT / dimensions.x, (BLOOM_FOOTPRINT * 1076 / 1708) / dimensions.z);
+const referenceScale = 1.05 / Math.max(1, center + half);
+const modelScale = upright ? Math.min(referenceScale, footprintScale) : 1;
 root.position.x = -(bounds.min.x + bounds.max.x) / 2;
 root.position.z = -(bounds.min.z + bounds.max.z) / 2;
 const spin = new T.Group(); spin.add(root);
-const bloomGroup = new T.Group(); bloomGroup.add(spin);
-if (upright) { bloomGroup.rotation.x = Math.PI / 2; bloomGroup.scale.setScalar(scale); }
+const tilt = new T.Group(); tilt.add(spin);
+const stand = new T.Group(); stand.add(tilt);
+const bloomGroup = new T.Group(); bloomGroup.add(stand);
+const UPY = new T.Vector3(0, 1, 0), NORMAL = new T.Vector3(0, 0, 1);
+if (upright) stand.quaternion.setFromUnitVectors(UPY, NORMAL);
+
+// Soft contact shadow grounds the flower on the card instead of letting it float.
+const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = shadowCanvas.height = 128;
+const shadowContext = shadowCanvas.getContext('2d');
+const gradient = shadowContext.createRadialGradient(64, 64, 0, 64, 64, 64);
+gradient.addColorStop(0, 'rgba(20,30,20,.55)'); gradient.addColorStop(1, 'rgba(20,30,20,0)');
+shadowContext.fillStyle = gradient; shadowContext.fillRect(0, 0, 128, 128);
+const shadow = new T.Mesh(
+ new T.PlaneGeometry(upright ? .62 : 11, upright ? .42 : 7),
+ new T.MeshBasicMaterial({ map: new T.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false, toneMapped: false })
+);
+if (upright) shadow.position.z = .002;
+else { shadow.rotation.x = -Math.PI / 2; shadow.position.y = .002; }
+shadow.renderOrder = -1; bloomGroup.add(shadow);
+
+// Reference lighting rides with the flower, preserving depth at every tracked card angle.
+bloomGroup.add(new T.HemisphereLight(0xfff6ea, 0x39402a, 0.42 * Math.PI));
+const light = (color, intensity, x, y, z) => {
+ const item = new T.DirectionalLight(color, intensity * Math.PI);
+ item.position.set(x, -z, y); bloomGroup.add(item);
+};
+light(0xfff0dc, 1.1, 20, 45, 28);
+light(0xc8d8ff, .5, -30, 20, 10);
+light(0xffe2c0, .7, -8, 30, -30);
+light(0xffffff, .5, 0, 10, 40);
+
 animate(0);
-let shown = -1;
+let shown = -1, zoom = 1, manualSpin = false;
+const camUp = new T.Vector3(), want = new T.Vector3(), targetRotation = new T.Quaternion();
+const inverseHolder = new T.Quaternion(), cameraRotation = new T.Quaternion();
 return {
  group: bloomGroup, height: dimensions.y, center, half, distance,
- update(elapsed) { const value = bloomProgress(elapsed); if (value !== shown) { animate(value); shown = value; } },
- setSpin(value, pitch = 0) { spin.rotation.order = 'YXZ'; spin.rotation.y = value; spin.rotation.x = pitch; },
- setZoom(value) { bloomGroup.scale.setScalar(scale * value); },
+ update(elapsed, now, camera) {
+  const value = bloomProgress(elapsed); if (value !== shown) { animate(value); shown = value; }
+  const grow = Math.min(1, Math.max(0, elapsed) / 1.4), spring = 1.7;
+  const pop = 1 + (spring + 1) * Math.pow(grow - 1, 3) + spring * Math.pow(grow - 1, 2);
+  stand.scale.setScalar(modelScale * zoom * Math.max(.05, pop));
+  if (upright && camera) {
+   bloomGroup.updateMatrixWorld(true);
+   bloomGroup.getWorldQuaternion(inverseHolder).invert();
+   camera.getWorldQuaternion(cameraRotation);
+   camUp.set(0, 1, 0).applyQuaternion(cameraRotation).applyQuaternion(inverseHolder);
+   camUp.addScaledVector(NORMAL, -camUp.dot(NORMAL));
+   want.copy(NORMAL).multiplyScalar(.45).add(camUp);
+   if (want.lengthSq() > .000001) {
+    want.normalize(); targetRotation.setFromUnitVectors(UPY, want);
+    stand.quaternion.slerp(targetRotation, .12);
+   }
+  }
+  if (upright && !manualSpin) spin.rotation.y = elapsed * .35;
+ },
+ setSpin(value, pitch = 0) {
+  if (Math.abs(value) > .0001 || Math.abs(pitch) > .0001) manualSpin = true;
+  tilt.rotation.x = pitch;
+  if (manualSpin || !upright) spin.rotation.y = value;
+ },
+ setZoom(value) { zoom = value; },
  dispose() {
   const geometries = new Set(), materials = new Set(), textures = new Set();
-  root.traverse(object => { if (!object.isMesh) return; geometries.add(object.geometry); for (const material of (Array.isArray(object.material) ? object.material : [object.material])) { materials.add(material); for (const value of Object.values(material)) if (value?.isTexture) textures.add(value); } });
+  bloomGroup.traverse(object => { if (!object.isMesh) return; geometries.add(object.geometry); for (const material of (Array.isArray(object.material) ? object.material : [object.material])) { materials.add(material); for (const value of Object.values(material)) if (value?.isTexture) textures.add(value); } });
   for (const item of geometries) item.dispose(); for (const item of textures) item.dispose(); for (const item of materials) item.dispose();
+  bloomGroup.removeFromParent();
  }
 };
 }

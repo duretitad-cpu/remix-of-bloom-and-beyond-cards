@@ -103,10 +103,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         viewer.renderer.toneMappingExposure = 0.95;
         viewer.renderer.shadowMap.enabled = true;
         viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        viewer.scene.add(new THREE.HemisphereLight(0xffffff, 0x43523a, 1.6));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-        keyLight.position.set(0.8, 1.2, 1.6);
-        viewer.scene.add(keyLight);
         const anchor = viewer.addAnchor(0);
         const welcome = poster;
         let signTracked = false;
@@ -205,7 +201,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           flowerScene.setSpin(spin.current, tilt.current);
           const elapsed = foundAt === null ? 0 : now - foundAt;
           const bloomElapsed = scrubbedBloom.current ?? elapsed;
-          flowerScene.update(bloomElapsed, now);
+          flowerScene.update(bloomElapsed, now, current.camera);
           if (scrubber.current && scrubbedBloom.current === null) {
             scrubber.current.value = String(Math.min(1, bloomElapsed / BLOOM_SECONDS));
           }

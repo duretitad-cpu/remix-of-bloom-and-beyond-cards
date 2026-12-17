@@ -209,7 +209,7 @@
 .camera-fullscreen .camera-host video, .camera-fullscreen .camera-host canvas { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; transform: none !important; }
 .camera-fullscreen .camera-host video { object-fit: cover !important; }
 .camera-fullscreen .camera-host canvas { display: block; }
-.camera-flower-caption { width: min(86%, 380px); border-radius: 16px; padding: 10px 16px; background: rgb(255 255 255 / 88%); color: #112542; font: 400 clamp(16px, 4vw, 20px)/1.35 Georgia, "Noto Serif Ethiopic", serif; text-align: center; backdrop-filter: blur(8px); }
+.camera-flower-caption { width: min(86%, 380px); padding: 10px 16px; background: transparent; color: var(--navy); font: 400 clamp(16px, 4vw, 20px)/1.35 Georgia, "Noto Serif Ethiopic", serif; text-align: center; }
 .camera-flower-logo { display: block; width: min(150px, 42vw); height: auto; margin: 0 auto 6px; }
 .camera-flower-caption h1 { margin: 0; font: inherit; }
 .camera-flower-caption i { display: block; margin-top: 2px; font-size: .85em; }

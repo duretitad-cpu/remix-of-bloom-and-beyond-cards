@@ -10,8 +10,6 @@ import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules'
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
-import frontCardTarget from '@/assets/Front.mind.asset.json';
-import backCardTarget from '@/assets/Back.mind.asset.json';
 import logo from '@/assets/ingida-logo.svg';
 
 type MindAnchor = { group: THREE.Group; onTargetFound?: () => void; onTargetLost?: () => void; onTargetUpdate?: () => void };
@@ -83,7 +81,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         const url = 'https://esm.sh/mind-ar@1.2.5/dist/mindar-image-three.prod.js?deps=three@0.160.0';
         const module = await (import(/* @vite-ignore */ url) as Promise<{ MindARThree: new (options: { container: HTMLElement; imageTargetSrc: string } & typeof TRACKING_OPTIONS) => MindViewer }>);
         try {
-          const combined = await loadCombinedARTargets(target, posterTarget.url, abort.signal, [frontCardTarget.url, backCardTarget.url]);
+          const combined = await loadCombinedARTargets(target, posterTarget.url, abort.signal, ['/Front.mind', '/Back.mind']);
           combinedUrl = combined.url;
           flowerAnchorIndices = combined.targetCount === 4 ? [0, 2, 3] : [0];
           hasCombinedTargets = true;

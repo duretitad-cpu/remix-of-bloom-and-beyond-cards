@@ -6,7 +6,7 @@ import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
 import { loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
-import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+import { dampingAlpha, spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
@@ -210,9 +210,9 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             const angle = curRot.angleTo(goalRot);
             const dist = curPos.distanceTo(goalPos) / Math.max(goalScale.x, 1e-6);
             const scaleDelta = Math.abs(curScale.x - goalScale.x) / Math.max(curScale.x, 1e-6);
-            if (angle > 0.012) curRot.slerp(goalRot, 1 - Math.exp(-8 * dt));
-            if (dist > 0.012) curPos.lerp(goalPos, 1 - Math.exp(-9 * dt));
-            if (scaleDelta > 0.012) curScale.lerp(goalScale, 1 - Math.exp(-9 * dt));
+            if (angle > 0.012) curRot.slerp(goalRot, dampingAlpha(dt, 8));
+            if (dist > 0.012) curPos.lerp(goalPos, dampingAlpha(dt, 9));
+            if (scaleDelta > 0.012) curScale.lerp(goalScale, dampingAlpha(dt, 9));
             pose.matrix.compose(curPos, curRot, curScale);
             pose.matrixWorldNeedsUpdate = true;
           }

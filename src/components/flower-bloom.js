@@ -1,7 +1,7 @@
 // Procedural source supplied in the six flower HTML attachments, shared by their builders.
 // Kept as JavaScript to preserve the original geometry helpers; the host contract is declared alongside it.
 import * as THREE from 'three';
-import { bloomProgress, BLOOM_FOOTPRINT } from '@/lib/ar-rules';
+import { bloomProgress, BLOOM_FOOTPRINT, dampingAlpha } from '@/lib/ar-rules';
 export function createFlowerBloom(flower, { upright = false } = {}) {
 
 const T=THREE,root=new T.Group();
@@ -136,6 +136,7 @@ animate(0);
 let shown = -1, zoom = 1, manualSpin = false;
 const camUp = new T.Vector3(), want = new T.Vector3(), targetRotation = new T.Quaternion();
 const inverseHolder = new T.Quaternion(), cameraRotation = new T.Quaternion();
+let lastCameraFacingAt = null;
 return {
  group: bloomGroup, height: dimensions.y, center, half, distance,
  update(elapsed, now, camera) {
@@ -152,7 +153,9 @@ return {
    want.copy(NORMAL).multiplyScalar(.45).add(camUp);
    if (want.lengthSq() > .000001) {
     want.normalize(); targetRotation.setFromUnitVectors(UPY, want);
-    stand.quaternion.slerp(targetRotation, .12);
+    const delta = lastCameraFacingAt === null ? 1 / 60 : Math.min(.1, Math.max(0, now - lastCameraFacingAt));
+    stand.quaternion.slerp(targetRotation, dampingAlpha(delta, 8));
+    lastCameraFacingAt = now;
    }
   }
   if (upright && !manualSpin) spin.rotation.y = elapsed * .35;

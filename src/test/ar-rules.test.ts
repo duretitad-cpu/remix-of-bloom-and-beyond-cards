@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BLOOM_FOOTPRINT, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+import { BLOOM_FOOTPRINT, dampingAlpha, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 describe('Card AR tracking', () => {
+  it('keeps pose damping consistent across frame rates', () => {
+    const oneThirtyFrame = dampingAlpha(1 / 30, 8);
+    const twoSixtyFrames = 1 - (1 - dampingAlpha(1 / 60, 8)) ** 2;
+    expect(oneThirtyFrame).toBeCloseTo(twoSixtyFrames);
+    expect(dampingAlpha(0, 8)).toBe(0);
+  });
   it('holds a bloom through brief interruptions before fading a sustained loss', () => {
     expect(trackingOpacity(null, 10)).toBe(1);
     expect(trackingOpacity(10, 10.8)).toBe(1);

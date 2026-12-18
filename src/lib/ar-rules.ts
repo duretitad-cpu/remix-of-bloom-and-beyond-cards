@@ -5,6 +5,9 @@ export const TRACKING_OPTIONS = {
   uiLoading: 'no', uiScanning: 'no', uiError: 'no',
 };
 export const BLOOM_FOOTPRINT = 0.88;
+export function dampingAlpha(deltaSeconds: number, responsiveness: number) {
+  return 1 - Math.exp(-responsiveness * Math.max(0, deltaSeconds));
+}
 export function trackingOpacity(lostAt: number | null, now: number) {
   if (lostAt === null) return 1;
   // Hold through short detector gaps; fade only after a sustained target loss.

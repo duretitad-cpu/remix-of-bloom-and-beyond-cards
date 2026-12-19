@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOOM_FOOTPRINT, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+import { BLOOM_FOOTPRINT, bloomElapsed, bloomProgress, spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 describe('Card AR tracking', () => {
   it('holds a bloom through brief interruptions before fading a sustained loss', () => {
     expect(trackingOpacity(null, 10)).toBe(1);
@@ -16,8 +16,12 @@ describe('Card AR tracking', () => {
     expect(BLOOM_FOOTPRINT).toBeLessThan(1);
   });
 });
-import { bloomProgress, spinFromDrag } from '@/lib/ar-rules';
 describe('Adey Abeba bloom', () => {
+  it('starts every newly selected flower at its bud on first appearance', () => {
+    expect(bloomProgress(bloomElapsed(null, 12))).toBe(0);
+    expect(bloomProgress(bloomElapsed(12, 12))).toBe(0);
+    expect(bloomProgress(bloomElapsed(12, 16))).toBeCloseTo(0.5);
+  });
   it('unfolds from bud to full bloom over about 8 seconds', () => {
     expect(bloomProgress(0)).toBe(0);
     expect(bloomProgress(4)).toBeCloseTo(0.5);

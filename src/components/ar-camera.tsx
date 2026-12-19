@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
-import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
+import { bloomElapsed, spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
 import posterTarget from '@/assets/welcome-targets.mind.asset.json';
@@ -125,7 +125,8 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         pose.add(flowerScene.group);
         viewer.scene.add(pose);
         const clock = new THREE.Clock();
-        let foundAt: number | null = null;
+        let bloomStartedAt: number | null = null;
+        let hasSeenTarget = false;
         let lostAt: number | null = null;
         let tracked = false;
         const fadeMaterials = new Map<THREE.Material, number>();
@@ -143,7 +144,8 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             tracked = true;
             lostAt = null;
             setFlowerTracked(true);
-            if (foundAt === null) foundAt = clock.getElapsedTime();
+            hasSeenTarget = true;
+            if (bloomStartedAt === null) bloomStartedAt = clock.getElapsedTime();
             if (!signTracked) setStatus(`${flowerNames[activeFlowerRef.current]} · drag to spin`);
           };
           anchor.onTargetLost = () => {
@@ -173,6 +175,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           pose.remove(bloom.group);
           bloom.dispose();
           fadeMaterials.clear();
+          bloomStartedAt = tracked ? clock.getElapsedTime() : null;
           const nextBloom = createFlowerBloom(nextFlower, { upright: true });
           nextBloom.setZoom(zoom.current);
           nextBloom.setSpin(spin.current, tilt.current);
@@ -185,7 +188,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
               });
             }
           });
-          const opacity = foundAt === null ? 0 : trackingOpacity(lostAt, clock.getElapsedTime());
+          const opacity = hasSeenTarget ? trackingOpacity(lostAt, clock.getElapsedTime()) : 0;
           nextBloom.group.visible = opacity > 0;
           fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
           pose.add(nextBloom.group);
@@ -199,7 +202,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         replay.current = () => {
           if (signTracked) welcome?.show();
           else {
-            foundAt = tracked ? clock.getElapsedTime() : null;
+            bloomStartedAt = tracked ? clock.getElapsedTime() : null;
           }
         };
         setStatus('Starting camera and image tracking…');
@@ -226,11 +229,11 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             pose.matrix.compose(curPos, curRot, curScale);
             pose.matrixWorldNeedsUpdate = true;
           }
-          const opacity = foundAt === null ? 0 : trackingOpacity(lostAt, now);
+          const opacity = hasSeenTarget ? trackingOpacity(lostAt, now) : 0;
           if (bloom) bloom.group.visible = opacity > 0;
           fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
           bloom?.setSpin(spin.current, tilt.current);
-          const elapsed = foundAt === null ? 0 : now - foundAt;
+          const elapsed = bloomElapsed(bloomStartedAt, now);
           bloom?.update(elapsed, now, current.camera);
           welcome?.update(now * 1000);
           current.renderer.render(current.scene, current.camera);

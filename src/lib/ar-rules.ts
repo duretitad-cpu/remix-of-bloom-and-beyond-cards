@@ -1,6 +1,6 @@
 export const TRACKING_OPTIONS = {
   // Acquire quickly, tolerate brief lighting/angle dropouts, and allow card + poster together.
-  maxTrack: 2, warmupTolerance: 2, missTolerance: 45,
+  maxTrack: 2, warmupTolerance: 2, missTolerance: 60,
   filterMinCF: 0.0005, filterBeta: 0.005,
   uiLoading: 'no', uiScanning: 'no', uiError: 'no',
 };
@@ -17,5 +17,8 @@ export function trackingOpacity(lostAt: number | null, now: number) {
 export const BLOOM_SECONDS = 8;
 /** Bud (0) to open bloom (1) over BLOOM_SECONDS after the card locks. */
 export function bloomProgress(elapsed: number) { return Math.max(0, Math.min(1, elapsed / BLOOM_SECONDS)); }
+export function bloomElapsed(startedAt: number | null, now: number) {
+  return startedAt === null ? 0 : Math.max(0, now - startedAt);
+}
 /** A drag across one viewport dimension spins the bouquet one full turn. */
 export function spinFromDrag(spin: number, dx: number, width: number) { return spin + (dx / Math.max(1, width)) * Math.PI * 2; }

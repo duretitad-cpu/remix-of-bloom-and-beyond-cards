@@ -336,6 +336,12 @@
 .camera-fullscreen[data-view-mode="orbit"] .camera-mode { background: var(--card); border-color: var(--border); }
 .camera-fullscreen[data-view-mode="orbit"] .camera-mode button[aria-pressed="false"] { color: var(--navy); }
 .camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay a, .camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay button { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }
+.camera-flower-selector { -ms-overflow-style: none; scrollbar-width: none; }
+.camera-flower-selector::-webkit-scrollbar { display: none; }
+.camera-contact { color: #112542; background: #fff; border: 0; }
+.camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay .camera-contact { color: #112542; background: #fff; border: 0; }
+.camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay .camera-flower-option { color: #112542; background: rgb(255 255 255 / 80%); }
+.camera-fullscreen[data-view-mode="ar"] .camera-bottom-overlay .camera-flower-option[aria-pressed="true"] { color: #fff; background: #112542; border-color: #112542; }
 
 .camera-action { color: var(--navy); }
 .camera-fullscreen[data-view-mode="ar"] .camera-action { color: var(--card); background: rgb(0 0 0 / 30%); border: 1px solid rgb(255 255 255 / 65%); }

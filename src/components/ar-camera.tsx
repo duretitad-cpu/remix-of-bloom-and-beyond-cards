@@ -1,11 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
-import { Box, Camera, Download, Instagram, Linkedin, Music2, RotateCcw, Share2, X } from 'lucide-react';
+import { Box, Camera, Download, Instagram, Linkedin, Music2, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createFlowerBloom, type FlowerBloom } from '@/components/flower-bloom';
 import { flowerNames, type FlowerKind } from '@/lib/flower-selection';
 const OrbitInspect = lazy(() => import('@/components/orbit-inspect'));
-import { loadFlowerSticker, shareFlowerSticker } from '@/lib/flower-sticker';
 import { spinFromDrag, TRACKING_OPTIONS, trackingOpacity } from '@/lib/ar-rules';
 import { createWelcomeExperience } from '@/components/welcome-experience';
 import { loadCombinedARTargets } from '@/lib/ar-targets';
@@ -33,10 +32,9 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const viewerRef = useRef<MindViewer | null>(null);
   const [status, setStatus] = useState('Preparing your 3D flowers…');
   const [ready, setReady] = useState(false);
-  const [message, setMessage] = useState('');
-  const [sticker, setSticker] = useState<File | null>(null);
-  const [stickerStatus, setStickerStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [stickerAttempt, setStickerAttempt] = useState(0);
+  const [activeFlower, setActiveFlower] = useState<FlowerKind>(flower);
+  const activeFlowerRef = useRef(activeFlower);
+  const setBloomFlowerRef = useRef<((newFlower: FlowerKind) => void) | null>(null);
   const [mode, setMode] = useState<'ar' | 'orbit'>('ar');
   const [orbitReplay, setOrbitReplay] = useState(0);
   const [flowerTracked, setFlowerTracked] = useState(false);
@@ -47,23 +45,6 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    setSticker(null);
-    setStickerStatus('loading');
-    loadFlowerSticker(flower, abort.signal).then(file => {
-      if (abort.signal.aborted) return;
-      setSticker(file);
-      setStickerStatus('ready');
-    }).catch((error: unknown) => {
-      if (abort.signal.aborted) return;
-      console.error('Flower sticker loading failed', error);
-      setStickerStatus('error');
-      setMessage('Your flower sticker could not load. Tap a share button to retry.');
-    });
-    return () => abort.abort();
-  }, [flower, stickerAttempt]);
 
   useEffect(() => {
     let alive = true;
@@ -103,7 +84,8 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
         }
         if (!alive) { poster?.dispose(); return; }
         // Fit the complete supplied flower footprint independently of stem height.
-        const flowerScene = createFlowerBloom(flower, { upright: true });
+        const initialFlower = activeFlowerRef.current;
+        const flowerScene = createFlowerBloom(initialFlower, { upright: true });
         flowerScene.group.visible = false;
         bloom = flowerScene;
         flowerSceneRef.current = flowerScene;
@@ -162,7 +144,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             lostAt = null;
             setFlowerTracked(true);
             if (foundAt === null) foundAt = clock.getElapsedTime();
-            if (!signTracked) setStatus(`${flowerNames[flower]} · drag to spin`);
+            if (!signTracked) setStatus(`${flowerNames[activeFlowerRef.current]} · drag to spin`);
           };
           anchor.onTargetLost = () => {
             // A late loss callback from the previous design must not hide the newly tracked card.
@@ -185,6 +167,34 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             if (!hasPose) { curPos.copy(goalPos); curRot.copy(goalRot); curScale.copy(goalScale); hasPose = true; }
           };
         });
+        let bloomFlower = initialFlower;
+        const switchBloomFlower = (nextFlower: FlowerKind) => {
+          if (!viewerRef.current || !bloom || bloomFlower === nextFlower) return;
+          pose.remove(bloom.group);
+          bloom.dispose();
+          fadeMaterials.clear();
+          const nextBloom = createFlowerBloom(nextFlower, { upright: true });
+          nextBloom.setZoom(zoom.current);
+          nextBloom.setSpin(spin.current, tilt.current);
+          nextBloom.group.traverse(object => {
+            if (object instanceof THREE.Mesh) {
+              const materials = Array.isArray(object.material) ? object.material : [object.material];
+              materials.forEach(material => {
+                fadeMaterials.set(material, material.opacity);
+                material.transparent = true;
+              });
+            }
+          });
+          const opacity = foundAt === null ? 0 : trackingOpacity(lostAt, clock.getElapsedTime());
+          nextBloom.group.visible = opacity > 0;
+          fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
+          pose.add(nextBloom.group);
+          bloom = nextBloom;
+          bloomFlower = nextFlower;
+          flowerSceneRef.current = nextBloom;
+        };
+        setBloomFlowerRef.current = switchBloomFlower;
+        if (activeFlowerRef.current !== bloomFlower) switchBloomFlower(activeFlowerRef.current);
         let lastFrame = 0;
         replay.current = () => {
           if (signTracked) welcome?.show();
@@ -217,11 +227,11 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
             pose.matrixWorldNeedsUpdate = true;
           }
           const opacity = foundAt === null ? 0 : trackingOpacity(lostAt, now);
-          flowerScene.group.visible = opacity > 0;
+          if (bloom) bloom.group.visible = opacity > 0;
           fadeMaterials.forEach((base, material) => { material.opacity = base * opacity; });
-          flowerScene.setSpin(spin.current, tilt.current);
+          bloom?.setSpin(spin.current, tilt.current);
           const elapsed = foundAt === null ? 0 : now - foundAt;
-          flowerScene.update(elapsed, now, current.camera);
+          bloom?.update(elapsed, now, current.camera);
           welcome?.update(now * 1000);
           current.renderer.render(current.scene, current.camera);
           if (alive && !firstFrameRendered) { firstFrameRendered = true; setReady(true); }
@@ -239,6 +249,7 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       if (combinedUrl && combinedUrl !== target) URL.revokeObjectURL(combinedUrl);
       observer?.disconnect();
       viewerRef.current = null;
+      setBloomFlowerRef.current = null;
       flowerSceneRef.current = null;
       pointers.current.clear();
       pinch.current = null;
@@ -323,29 +334,12 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
     }
   }
   function replayBloom() { if (mode === 'orbit') setOrbitReplay(v => v + 1); else replay.current(); }
-
-  function availableSticker() {
-    if (sticker) return sticker;
-    if (stickerStatus === 'error') {
-      setStickerAttempt(value => value + 1);
-      setMessage('Retrying your flower sticker. Tap again in a moment.');
-    } else {
-      setMessage('Preparing your flower sticker. Tap again in a moment.');
-    }
-    return null;
-  }
-
-  function handleShareSticker() {
-    const file = availableSticker();
-    if (!file) return;
-    setMessage('');
-    void shareFlowerSticker(file).then(result => {
-      if (result === 'cancelled') setMessage('');
-      else if (result === 'downloaded') setMessage('Flower sticker downloaded.');
-      else setMessage('Flower sticker shared.');
-    }).catch(() => {
-      setMessage('Please try Share My Flower again.');
-    });
+  function selectFlower(nextFlower: FlowerKind) {
+    activeFlowerRef.current = nextFlower;
+    setActiveFlower(nextFlower);
+    setBloomFlowerRef.current?.(nextFlower);
+    if (flowerTracked) setStatus(`${flowerNames[nextFlower]} · drag to spin`);
+    setOrbitReplay(key => key + 1);
   }
 
   return (
@@ -359,19 +353,18 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
       </div>
       <div className="camera-window" data-testid="ar-camera-view" style={{ touchAction: 'none' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div ref={host} className="camera-host" />
-        {mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={flower} /></Suspense>}
+        {mode === 'orbit' && <Suspense fallback={null}><OrbitInspect replayKey={orbitReplay} flower={activeFlower} /></Suspense>}
       </div>
       <p className="sr-only" role="status">{mode === 'ar' ? status : ''}</p>
       <div className="camera-bottom-overlay absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 p-4 pb-8 pointer-events-auto" data-camera-overlay>
-        {message && <p className={mode === 'orbit' ? 'sr-only' : 'camera-share-message'} role="status">{message}</p>}
         {mode === 'ar' && !flowerTracked && <p className="camera-hint">Point Your Camera at Your Card to Bloom.</p>}
         {(flowerTracked || mode === 'orbit') && (
           <div className="camera-flower-caption" aria-live="polite">
             <img className="camera-caption-logo" src={logo} alt="INGIDA" width={64} height={24} />
             <h1>
-              {flowerCaptions[flower].name} · <span lang="am">{flowerCaptions[flower].amharic}</span>
+              {flowerCaptions[activeFlower].name} · <span lang="am">{flowerCaptions[activeFlower].amharic}</span>
             </h1>
-            <i>{flowerCaptions[flower].botanical}</i>
+            <i>{flowerCaptions[activeFlower].botanical}</i>
           </div>
         )}
 
@@ -418,27 +411,29 @@ export default function ARCamera({ target, artwork, flower = 'adey', onClose }: 
           </button>
         </div>
 
-        <div className="grid w-full max-w-md grid-cols-2 gap-2 px-2">
+        <div className="flex w-full justify-center px-2">
           <a
             href="/Dureti_T._Edema.vcf"
             download="Dureti_T._Edema.vcf"
             aria-label="Add Contact"
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-3 text-[10px] font-semibold tracking-wide camera-action shadow-lg transition active:scale-95"
+            className="camera-contact flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full px-5 text-xs font-semibold tracking-wide shadow-lg transition active:scale-95"
           >
             <Download className="size-4 shrink-0" />
             <span>Add Contact</span>
           </a>
-          <button
-            type="button"
-            onClick={handleShareSticker}
-            aria-label="Share My Flower"
-            aria-busy={stickerStatus === 'loading'}
-            disabled={stickerStatus === 'loading'}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-2 text-[10px] font-semibold tracking-wide camera-action shadow-lg transition active:scale-95"
-          >
-            <Share2 className="size-4 shrink-0" />
-            <span>{stickerStatus === 'loading' ? 'Preparing Flower…' : 'Share My Flower'}</span>
-          </button>
+        </div>
+        <div className="camera-flower-selector no-scrollbar flex w-full items-center gap-2 overflow-x-auto py-1 px-2" role="group" aria-label="Choose a flower">
+          {(['adey', 'lily', 'crinum', 'poker', 'thistle', 'sedum'] as const).map(kind => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={activeFlower === kind}
+              onClick={() => selectFlower(kind)}
+              className={`camera-flower-option shrink-0 rounded-full px-4 py-2 text-xs font-medium transition active:scale-95 ${activeFlower === kind ? 'bg-[#112542] text-white' : 'bg-white/80 text-[#112542]'}`}
+            >
+              {flowerNames[kind]}
+            </button>
+          ))}
         </div>
       </div>
     </div>
